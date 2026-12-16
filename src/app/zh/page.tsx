@@ -7,14 +7,23 @@ import {
   getStructuredDataLanguage,
 } from '@/lib/seo';
 
-export const metadata: Metadata = buildPageMetadata({
-  title: '10 分钟搭建你的第一个 AI 助手',
+const headline = '10 分钟搭建你的第一个 AI 助手';
+const title = `${SITE_NAME} 官网教程：${headline}`;
+const baseMetadata = buildPageMetadata({
+  title: headline,
   description:
-    'OpenClaw 10 分钟首次助手上手教程：支持原生 Windows 或服务器运行，Telegram Bot 接入，一行命令安装，再进入 7 天学习路径。',
+    '开源项目 OpenClaw 的免费入门教程：从 Windows 安装到 Telegram 接入，跟着 7 天学习路径一步步搭建你的 AI 助手。官方仓库：github.com/openclaw/openclaw',
   locale: 'zh',
   enPath: '/',
   zhPath: '/zh',
 });
+
+export const metadata: Metadata = {
+  ...baseMetadata,
+  title: { absolute: title },
+  openGraph: { ...baseMetadata.openGraph, title },
+  twitter: { ...baseMetadata.twitter, title },
+};
 
 const jsonLd = {
   '@context': 'https://schema.org',
