@@ -8,6 +8,51 @@ interface StartSetupPageProps {
   locale: Locale;
 }
 
+const checklistStorageKey = 'openclaw101:start:checklist:v1';
+const checklistIds = ['runtime', 'model', 'telegram', 'install', 'firstReply'] as const;
+type ChecklistId = (typeof checklistIds)[number];
+
+function makeChecklist(labels: Record<ChecklistId, string>) {
+  return checklistIds.map((id) => ({ id, label: labels[id] }));
+}
+
+function restoreChecklist(): ChecklistId[] {
+  try {
+    const raw = window.localStorage.getItem(checklistStorageKey);
+    if (raw === null) return [];
+
+    const flags: unknown = JSON.parse(raw);
+    if (!flags || typeof flags !== 'object' || Array.isArray(flags)) return [];
+
+    const checked: ChecklistId[] = [];
+    for (const [key, value] of Object.entries(flags)) {
+      const id = checklistIds.find((candidate) => candidate === key);
+      if (!id || typeof value !== 'boolean') return [];
+      if (value) checked.push(id);
+    }
+    return checked;
+  } catch {
+    return [];
+  }
+}
+
+function persistChecklist(checked: ChecklistId[]): boolean {
+  try {
+    const storage = window.localStorage;
+    if (checked.length === 0) {
+      storage.removeItem(checklistStorageKey);
+      return storage.getItem(checklistStorageKey) === null;
+    }
+
+    const flags = Object.fromEntries(checklistIds.map((id) => [id, checked.includes(id)]));
+    const serialized = JSON.stringify(flags);
+    storage.setItem(checklistStorageKey, serialized);
+    return storage.getItem(checklistStorageKey) === serialized;
+  } catch {
+    return false;
+  }
+}
+
 const copy = {
   en: {
     badge: '10-minute first assistant onboarding',
@@ -29,7 +74,16 @@ const copy = {
       ['first-message', '4', 'Send the first message', 'After Telegram admin setup, message your bot and verify that your assistant answers from your own runtime.'],
     ],
     checklistTitle: 'First-run checklist',
-    checklist: ['Runtime chosen', 'Model access ready', 'Telegram bot token stored privately', 'Install command copied', 'First reply verified'],
+    checklist: makeChecklist({
+      runtime: 'Runtime chosen',
+      model: 'Model access ready',
+      telegram: 'Telegram bot token stored privately',
+      install: 'Install command copied',
+      firstReply: 'First reply verified',
+    }),
+    checklistSaved: 'Progress saved on this device.',
+    checklistSaveFailed: 'Changes could not be saved. Earlier progress may return on reload.',
+    checklistReset: 'Reset progress',
     proofTitle: 'What counts as a verified first run?',
     proof: [
       ['install', 'Install copied', 'You copied the command and ran it in your own terminal.'],
@@ -74,7 +128,16 @@ const copy = {
       ['first-message', '4', '发送第一条消息', '配置 Telegram 管理员后，给你的 Bot 发消息，确认助手从你的运行环境回复。'],
     ],
     checklistTitle: '首次运行检查清单',
-    checklist: ['已选择运行环境', '模型访问已准备', 'Telegram Bot Token 已私密保存', '安装命令已复制', '第一条回复已验证'],
+    checklist: makeChecklist({
+      runtime: '已选择运行环境',
+      model: '模型访问已准备',
+      telegram: 'Telegram Bot Token 已私密保存',
+      install: '安装命令已复制',
+      firstReply: '第一条回复已验证',
+    }),
+    checklistSaved: '进度已保存在此设备上。',
+    checklistSaveFailed: '无法保存更改，刷新后可能会恢复之前的进度。',
+    checklistReset: '重置进度',
     proofTitle: '什么才算首次运行已验证？',
     proof: [
       ['install', '已复制并执行安装命令', '安装命令已在你自己的终端里运行，不是在网页里点过就算完成。'],
@@ -154,22 +217,18 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
   const t = copy[locale];
   const pagePath = locale === 'zh' ? '/zh/start' : '/start';
   const [copied, setCopied] = useState(false);
-  const [checkedItems, setCheckedItems] = useState<string[]>([]);
+  const [checkedItems, setCheckedItems] = useState<ChecklistId[]>([]);
+  const [storageStatus, setStorageStatus] = useState<'loading' | 'idle' | 'saved' | 'failed'>('loading');
   const [verificationHint, setVerificationHint] = useState(false);
   const completedCount = checkedItems.length;
   const canVerifyFirstReply = completedCount === t.checklist.length;
 
+  // Restore only after hydration. Writes and tracking belong to explicit user actions.
   useEffect(() => {
-    if (completedCount !== t.checklist.length) {
-      return;
-    }
-
-    trackEvent('first_run_checklist_complete', {
-      locale,
-      page: pagePath,
-      total_count: t.checklist.length,
-    });
-  }, [completedCount, locale, pagePath, t.checklist.length]);
+    const restored = restoreChecklist();
+    setCheckedItems(restored);
+    setStorageStatus(restored.length > 0 ? 'saved' : 'idle');
+  }, []);
 
   const copyInstallCommand = async () => {
     try {
@@ -184,26 +243,39 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
     }
   };
 
-  const toggleChecklistItem = (item: string) => {
-    setCheckedItems((current) => {
-      const nextChecked = !current.includes(item);
-      const nextItems = nextChecked ? [...current, item] : current.filter((value) => value !== item);
-      trackEvent('checklist_item_toggle', {
+  const updateChecklist = (nextItems: ChecklistId[]) => {
+    setCheckedItems(nextItems);
+    setVerificationHint(false);
+    const saved = persistChecklist(nextItems);
+    setStorageStatus(!saved ? 'failed' : nextItems.length > 0 ? 'saved' : 'idle');
+  };
+
+  const toggleChecklistItem = (id: ChecklistId, item: string) => {
+    const nextChecked = !checkedItems.includes(id);
+    const nextItems = nextChecked ? [...checkedItems, id] : checkedItems.filter((value) => value !== id);
+    updateChecklist(nextItems);
+
+    trackEvent('checklist_item_toggle', {
+      locale,
+      page: pagePath,
+      item,
+      checked: nextChecked,
+    });
+    trackEvent('first_run_checklist_progress', {
+      locale,
+      page: pagePath,
+      item,
+      checked: nextChecked,
+      checked_count: nextItems.length,
+      total_count: t.checklist.length,
+    });
+    if (nextChecked && nextItems.length === t.checklist.length) {
+      trackEvent('first_run_checklist_complete', {
         locale,
         page: pagePath,
-        item,
-        checked: nextChecked,
-      });
-      trackEvent('first_run_checklist_progress', {
-        locale,
-        page: pagePath,
-        item,
-        checked: nextChecked,
-        checked_count: nextItems.length,
         total_count: t.checklist.length,
       });
-      return nextItems;
-    });
+    }
   };
 
   return (
@@ -334,19 +406,34 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                 </span>
               </div>
               <ul className="mt-3 space-y-2 text-sm text-white/68">
-                {t.checklist.map((item) => (
-                  <li key={item}>
+                {t.checklist.map(({ id, label }) => (
+                  <li key={id}>
                     <button
                       type="button"
-                      onClick={() => toggleChecklistItem(item)}
+                      disabled={storageStatus === 'loading'}
+                      aria-pressed={checkedItems.includes(id)}
+                      onClick={() => toggleChecklistItem(id, label)}
                       className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
                     >
-                      <span className="text-emerald-300">{checkedItems.includes(item) ? '☑' : '□'}</span>
-                      <span>{item}</span>
+                      <span aria-hidden="true" className="text-emerald-300">{checkedItems.includes(id) ? '☑' : '□'}</span>
+                      <span>{label}</span>
                     </button>
                   </li>
                 ))}
               </ul>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs leading-5">
+                <span role="status" className={storageStatus === 'failed' ? 'text-amber-200' : 'text-emerald-200/80'}>
+                  {storageStatus === 'saved' ? t.checklistSaved : storageStatus === 'failed' ? t.checklistSaveFailed : null}
+                </span>
+                <button
+                  type="button"
+                  disabled={storageStatus === 'loading'}
+                  onClick={() => updateChecklist([])}
+                  className="ml-auto rounded-lg px-2 py-1 font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white"
+                >
+                  {t.checklistReset}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
