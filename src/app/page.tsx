@@ -7,14 +7,23 @@ import {
   getStructuredDataLanguage,
 } from '@/lib/seo';
 
-export const metadata: Metadata = buildPageMetadata({
-  title: 'Build Your First AI Assistant in 10 Minutes',
+const headline = 'Build Your First AI Assistant in 10 Minutes';
+const title = `${SITE_NAME}: ${headline}`;
+const baseMetadata = buildPageMetadata({
+  title: headline,
   description:
-    'OpenClaw tutorial for beginners: choose Windows or server setup, connect Telegram, run one install command, and follow the 7-day path.',
+    'Free beginner tutorial for the open-source OpenClaw project: Windows setup, Telegram integration and a 7-day learning path. Official repo: github.com/openclaw/openclaw',
   locale: 'en',
   enPath: '/',
   zhPath: '/zh',
 });
+
+export const metadata: Metadata = {
+  ...baseMetadata,
+  title: { absolute: title },
+  openGraph: { ...baseMetadata.openGraph, title },
+  twitter: { ...baseMetadata.twitter, title },
+};
 
 const jsonLd = {
   '@context': 'https://schema.org',
