@@ -34,12 +34,19 @@ export default function TrackedOutboundLink({
         });
 
         if (eventCategory === 'business_referral') {
-          const goalType = eventName === 'product_referral' ? 'product_referral' : eventName.replace('_click', '');
-          trackConversionGoal(goalType as 'course' | 'community' | 'consulting' | 'product_referral', {
-            source,
-            target: analyticsTarget,
-            locale,
-          });
+          const goals = {
+            course_click: 'course',
+            community_click: 'community',
+            consulting_click: 'consulting',
+            product_referral: 'product_referral',
+          } as const;
+          if (Object.prototype.hasOwnProperty.call(goals, eventName)) {
+            trackConversionGoal(goals[eventName as keyof typeof goals], {
+              source,
+              target: analyticsTarget,
+              locale,
+            });
+          }
         }
 
         onClick?.(event);
