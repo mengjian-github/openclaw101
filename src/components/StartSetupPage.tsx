@@ -8,6 +8,59 @@ interface StartSetupPageProps {
   locale: Locale;
 }
 
+const checklistStorageKey = 'openclaw101:start:checklist:v1';
+const emptyChecklist = {
+  runtimeChosen: false,
+  modelReady: false,
+  botReady: false,
+  installCopied: false,
+  replyChecked: false,
+};
+
+type Checklist = typeof emptyChecklist;
+type ChecklistId = keyof Checklist;
+const checklistIds = Object.keys(emptyChecklist) as ChecklistId[];
+
+function readChecklist(): Checklist | null {
+  try {
+    const raw = window.localStorage.getItem(checklistStorageKey);
+    if (raw === null) return null;
+
+    const stored: unknown = JSON.parse(raw);
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
+
+    const entries = Object.entries(stored);
+    if (entries.length === 0 || entries.length > checklistIds.length) return null;
+
+    // Rebuild from known boolean flags only, never spread a stored object into state.
+    const flags = { ...emptyChecklist };
+    for (const [key, value] of entries) {
+      const id = checklistIds.find((candidate) => candidate === key);
+      if (!id || typeof value !== 'boolean') return null;
+      flags[id] = value;
+    }
+    return flags;
+  } catch {
+    return null;
+  }
+}
+
+function persistChecklist(flags: Checklist | null): boolean {
+  try {
+    const storage = window.localStorage;
+    if (flags === null) {
+      storage.removeItem(checklistStorageKey);
+      return storage.getItem(checklistStorageKey) === null;
+    }
+
+    const payload = JSON.stringify(flags);
+    storage.setItem(checklistStorageKey, payload);
+    return storage.getItem(checklistStorageKey) === payload;
+  } catch {
+    return false;
+  }
+}
+
 const copy = {
   en: {
     badge: '10-minute first assistant onboarding',
@@ -29,7 +82,16 @@ const copy = {
       ['first-message', '4', 'Send the first message', 'After Telegram admin setup, message your bot and verify that your assistant answers from your own runtime.'],
     ],
     checklistTitle: 'First-run checklist',
-    checklist: ['Runtime chosen', 'Model access ready', 'Telegram bot token stored privately', 'Install command copied', 'First reply verified'],
+    checklist: {
+      runtimeChosen: 'Runtime chosen',
+      modelReady: 'Model access ready',
+      botReady: 'Telegram bot token stored privately',
+      installCopied: 'Install command copied',
+      replyChecked: 'First reply verified',
+    },
+    checklistSaved: 'Saved on this device',
+    checklistSaveFailed: 'Could not update progress on this device. Changes may be lost on reload.',
+    resetChecklist: 'Reset checklist',
     proofTitle: 'What counts as a verified first run?',
     proof: [
       ['install', 'Install copied', 'You copied the command and ran it in your own terminal.'],
@@ -74,7 +136,16 @@ const copy = {
       ['first-message', '4', '发送第一条消息', '配置 Telegram 管理员后，给你的 Bot 发消息，确认助手从你的运行环境回复。'],
     ],
     checklistTitle: '首次运行检查清单',
-    checklist: ['已选择运行环境', '模型访问已准备', 'Telegram Bot Token 已私密保存', '安装命令已复制', '第一条回复已验证'],
+    checklist: {
+      runtimeChosen: '已选择运行环境',
+      modelReady: '模型访问已准备',
+      botReady: 'Telegram Bot Token 已私密保存',
+      installCopied: '安装命令已复制',
+      replyChecked: '第一条回复已验证',
+    },
+    checklistSaved: '进度已保存在此设备上',
+    checklistSaveFailed: '无法更新此设备上的进度，刷新后可能会丢失本次更改。',
+    resetChecklist: '重置清单',
     proofTitle: '什么才算首次运行已验证？',
     proof: [
       ['install', '已复制并执行安装命令', '安装命令已在你自己的终端里运行，不是在网页里点过就算完成。'],
@@ -154,22 +225,18 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
   const t = copy[locale];
   const pagePath = locale === 'zh' ? '/zh/start' : '/start';
   const [copied, setCopied] = useState(false);
-  const [checkedItems, setCheckedItems] = useState<string[]>([]);
+  const [checkedItems, setCheckedItems] = useState<Checklist | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'failed' | null>(null);
   const [verificationHint, setVerificationHint] = useState(false);
-  const completedCount = checkedItems.length;
-  const canVerifyFirstReply = completedCount === t.checklist.length;
+  const completedCount = checklistIds.filter((id) => checkedItems?.[id]).length;
+  const canVerifyFirstReply = completedCount === checklistIds.length;
 
+  // Restore only after hydration. Writes and checklist events belong to user actions.
   useEffect(() => {
-    if (completedCount !== t.checklist.length) {
-      return;
-    }
-
-    trackEvent('first_run_checklist_complete', {
-      locale,
-      page: pagePath,
-      total_count: t.checklist.length,
-    });
-  }, [completedCount, locale, pagePath, t.checklist.length]);
+    const restored = readChecklist();
+    setCheckedItems(restored ?? emptyChecklist);
+    setSaveStatus(restored ? 'saved' : null);
+  }, []);
 
   const copyInstallCommand = async () => {
     try {
@@ -184,26 +251,44 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
     }
   };
 
-  const toggleChecklistItem = (item: string) => {
-    setCheckedItems((current) => {
-      const nextChecked = !current.includes(item);
-      const nextItems = nextChecked ? [...current, item] : current.filter((value) => value !== item);
-      trackEvent('checklist_item_toggle', {
-        locale,
-        page: pagePath,
-        item,
-        checked: nextChecked,
-      });
-      trackEvent('first_run_checklist_progress', {
-        locale,
-        page: pagePath,
-        item,
-        checked: nextChecked,
-        checked_count: nextItems.length,
-        total_count: t.checklist.length,
-      });
-      return nextItems;
+  const toggleChecklistItem = (id: ChecklistId) => {
+    if (checkedItems === null) return;
+
+    const nextChecked = !checkedItems[id];
+    const nextItems = { ...checkedItems, [id]: nextChecked };
+    const nextCount = completedCount + (nextChecked ? 1 : -1);
+    setCheckedItems(nextItems);
+    setVerificationHint(false);
+    setSaveStatus(persistChecklist(nextItems) ? 'saved' : 'failed');
+
+    const item = t.checklist[id];
+    trackEvent('checklist_item_toggle', {
+      locale,
+      page: pagePath,
+      item,
+      checked: nextChecked,
     });
+    trackEvent('first_run_checklist_progress', {
+      locale,
+      page: pagePath,
+      item,
+      checked: nextChecked,
+      checked_count: nextCount,
+      total_count: checklistIds.length,
+    });
+    if (nextChecked && nextCount === checklistIds.length) {
+      trackEvent('first_run_checklist_complete', {
+        locale,
+        page: pagePath,
+        total_count: checklistIds.length,
+      });
+    }
+  };
+
+  const resetChecklist = () => {
+    setCheckedItems(emptyChecklist);
+    setVerificationHint(false);
+    setSaveStatus(persistChecklist(null) ? null : 'failed');
   };
 
   return (
@@ -335,23 +420,38 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="min-w-0 text-lg font-black">{t.checklistTitle}</h2>
                 <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-white/55">
-                  {completedCount}/{t.checklist.length}
+                  {completedCount}/{checklistIds.length}
                 </span>
               </div>
               <ul className="mt-3 space-y-2 text-sm text-white/68">
-                {t.checklist.map((item) => (
-                  <li key={item}>
+                {checklistIds.map((id) => (
+                  <li key={id}>
                     <button
                       type="button"
-                      onClick={() => toggleChecklistItem(item)}
+                      disabled={checkedItems === null}
+                      aria-pressed={checkedItems?.[id] ?? false}
+                      onClick={() => toggleChecklistItem(id)}
                       className="flex w-full items-center gap-2 whitespace-normal rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
                     >
-                      <span className="shrink-0 text-emerald-300">{checkedItems.includes(item) ? '☑' : '□'}</span>
-                      <span className="min-w-0">{item}</span>
+                      <span aria-hidden="true" className="shrink-0 text-emerald-300">{checkedItems?.[id] ? '☑' : '□'}</span>
+                      <span className="min-w-0">{t.checklist[id]}</span>
                     </button>
                   </li>
                 ))}
               </ul>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs leading-5">
+                <span role="status" className={`min-w-0 flex-1 ${saveStatus === 'failed' ? 'text-amber-200' : 'text-emerald-200'}`}>
+                  {saveStatus === 'saved' ? t.checklistSaved : saveStatus === 'failed' ? t.checklistSaveFailed : null}
+                </span>
+                <button
+                  type="button"
+                  disabled={checkedItems === null}
+                  onClick={resetChecklist}
+                  className="shrink-0 rounded-lg px-2 py-2 font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white"
+                >
+                  {t.resetChecklist}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -362,7 +462,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                       page: pagePath,
                       source: 'checklist_button',
                       checked_count: completedCount,
-                      total_count: t.checklist.length,
+                      total_count: checklistIds.length,
                     });
                     return;
                   }
@@ -380,7 +480,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
               <p className={`mt-2 text-xs leading-5 ${canVerifyFirstReply ? 'text-blue-100/70' : 'text-blue-200/80'}`}>
                 {canVerifyFirstReply
                   ? (locale === 'zh' ? '检查清单已完成，现在可以标记第一条回复为已验证。' : 'Checklist complete. You can now mark the first reply as verified.')
-                  : (locale === 'zh' ? `先勾选上面 ${t.checklist.length} 项，再点此按钮，避免将未完成安装误记为完成。` : `Check all ${t.checklist.length} items first, then click this button to avoid counting an incomplete install as done.`)
+                  : (locale === 'zh' ? `先勾选上面 ${checklistIds.length} 项，再点此按钮，避免将未完成安装误记为完成。` : `Check all ${checklistIds.length} items first, then click this button to avoid counting an incomplete install as done.`)
                 }
               </p>
               {!canVerifyFirstReply && verificationHint ? (
