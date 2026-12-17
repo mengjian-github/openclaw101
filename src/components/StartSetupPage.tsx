@@ -265,21 +265,21 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
       </section>
 
       <section className="px-4 pb-24">
-        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_360px]">
-          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_360px] [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-300">
+          <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-8">
             <h2 className="text-2xl font-black">{t.stepsTitle}</h2>
             <div className="mt-6 space-y-4">
               {t.steps.map(([id, number, title, desc]) => (
                 <article
                   key={id}
                   id={id}
-                  className="scroll-mt-24 rounded-2xl border border-white/10 bg-gray-900/70 p-5"
+                  className="scroll-mt-24 rounded-2xl border border-white/10 bg-gray-900/70 p-4 sm:p-5"
                 >
-                  <div className="flex gap-4">
+                  <div className="flex gap-3 sm:gap-4">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 font-black">
                       {number}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-white">{title}</h3>
                       <p className="mt-2 text-sm leading-6 text-white/62">{desc}</p>
                       {id === 'access' ? (
@@ -295,7 +295,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                               target: 'https://t.me/BotFather',
                             })
                           }
-                          className="mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300/25 bg-sky-300/10 px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-300/15"
+                          className="mt-3 inline-flex max-w-full items-center gap-1 whitespace-normal rounded-lg border border-sky-300/25 bg-sky-300/10 px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-300/15"
                         >
                           {t.botfatherCta}
                         </a>
@@ -310,26 +310,31 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
             </div>
           </div>
 
-          <aside className="space-y-6">
+          <aside className="min-w-0 space-y-6">
             <div className="hidden rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-6 lg:block">
               <h2 className="text-xl font-black text-emerald-100">{t.noteTitle}</h2>
               <p className="mt-3 text-sm leading-6 text-emerald-50/75">{t.note}</p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
               <div className="text-sm font-semibold text-white/50">{t.commandLabel}</div>
-              <pre className="mt-3 overflow-x-auto rounded-2xl bg-black/60 p-4 text-sm text-emerald-200"><code>{t.command}</code></pre>
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label={t.commandLabel}
+                className="mt-3 w-full max-w-full overflow-x-auto whitespace-pre rounded-2xl bg-black/60 p-4 text-sm text-emerald-200"
+              ><code>{t.command}</code></pre>
               <button
                 type="button"
                 onClick={copyInstallCommand}
-                className="mt-3 w-full rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-3 text-sm font-bold text-emerald-100 transition hover:bg-emerald-300/15"
+                className="mt-3 w-full whitespace-normal rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-3 text-sm font-bold text-emerald-100 transition hover:bg-emerald-300/15"
               >
                 {copied ? '✓ Copied' : locale === 'zh' ? '复制安装命令' : 'Copy install command'}
               </button>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-black">{t.checklistTitle}</h2>
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-white/55">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="min-w-0 text-lg font-black">{t.checklistTitle}</h2>
+                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-white/55">
                   {completedCount}/{t.checklist.length}
                 </span>
               </div>
@@ -339,10 +344,10 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                     <button
                       type="button"
                       onClick={() => toggleChecklistItem(item)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
+                      className="flex w-full items-center gap-2 whitespace-normal rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
                     >
-                      <span className="text-emerald-300">{checkedItems.includes(item) ? '☑' : '□'}</span>
-                      <span>{item}</span>
+                      <span className="shrink-0 text-emerald-300">{checkedItems.includes(item) ? '☑' : '□'}</span>
+                      <span className="min-w-0">{item}</span>
                     </button>
                   </li>
                 ))}
@@ -368,7 +373,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                   trackEvent('start_setup_completed', { locale, page: pagePath, source: 'checklist_button' });
                 }}
                 aria-disabled={!canVerifyFirstReply}
-                className={`mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold text-white transition ${canVerifyFirstReply ? 'bg-blue-600 hover:bg-blue-500' : 'border border-blue-300/20 bg-blue-500/20 cursor-not-allowed'}`}
+                className={`mt-4 w-full whitespace-normal rounded-xl px-4 py-3 text-sm font-bold text-white transition ${canVerifyFirstReply ? 'bg-blue-600 hover:bg-blue-500' : 'border border-blue-300/20 bg-blue-500/20 cursor-not-allowed'}`}
               >
                 {locale === 'zh' ? '我已经收到第一条回复' : 'I got the first reply'}
               </button>
@@ -429,7 +434,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
             <h2 className="text-2xl font-black">{t.rescueTitle}</h2>
             <p className="mt-3 text-sm leading-6 text-white/62">{t.rescueIntro}</p>
           </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-4 [overflow-wrap:anywhere] md:grid-cols-2">
             {t.rescue.map(([id, title, body]) => (
               <a
                 key={id}
