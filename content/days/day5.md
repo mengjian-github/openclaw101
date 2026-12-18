@@ -41,7 +41,7 @@ description: "OpenClaw 7天教程 - 第 5 天：解锁技能树"
 
 ## 技能市场
 
-OpenClaw 社区维护了一个不断增长的技能仓库：[clawdhub.com](https://clawdhub.com)
+想找现成的技能，可以从 [OpenClaw 技能市场与文档资源目录](/zh/resources) 的「官方资源」栏目进入 ClawHub 技能市场。选好技能后，再查同一栏目里的 OpenClaw 官方文档，确认怎么安装和配置。
 
 **按类别浏览：**
 
