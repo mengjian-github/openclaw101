@@ -2,11 +2,29 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
-import { trackEvent } from '@/lib/analytics';
+import { setupLocale, trackEvent } from '@/lib/analytics';
+import { prepareSetupView } from '@/lib/setup-analytics';
 
-function entranceProperties(): Record<string, string | boolean> {
-  const navigation = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (navigation?.type === 'reload') return {};
+// Survives a root remount in this document, but not a real document navigation.
+let activeSetupPath: string | null = null;
+
+function navigationType(legacyFallback: boolean): string | undefined {
+  try {
+    const entry = window.performance?.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (entry?.type) return entry.type;
+    if (legacyFallback) {
+      const legacy = window.performance?.navigation?.type;
+      if (legacy === 1) return 'reload';
+      if (legacy === 0 || legacy === 2) return legacy === 0 ? 'navigate' : 'back_forward';
+    }
+  } catch {
+    // Some browsers restrict access to performance entries.
+  }
+  return undefined;
+}
+
+function entranceProperties(navigation: string | undefined): Record<string, string | boolean> {
+  if (navigation === 'reload') return {};
 
   const props: Record<string, string | boolean> = { entrance: true };
   if (document.referrer) {
@@ -44,20 +62,35 @@ export default function SiteEvents() {
   useEffect(() => {
     if (!pathname) return;
 
-    const reportView = () => {
+    const locale = setupLocale(pathname);
+    const reportView = (restored = false) => {
       // React effect replays and same-path updates are not new visits.
-      if (lastPath.current === pathname) return;
-      const initialView = lastPath.current === null;
+      if (!restored && lastPath.current === pathname) return;
+      const initialView = !restored && lastPath.current === null;
       lastPath.current = pathname;
-      trackEvent('page_view', initialView ? entranceProperties() : {});
+      if (!restored && locale && activeSetupPath === pathname) return;
+      activeSetupPath = locale ? pathname : null;
+
+      // The document's navigation entry describes only the initial route.
+      const navigation = initialView ? navigationType(!!locale) : 'navigate';
+      if (locale && !prepareSetupView(locale, navigation)) return;
+      trackEvent('page_view', initialView ? entranceProperties(navigation) : {});
     };
 
+    const activate = () => reportView();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) reportView(true);
+    };
+    if (locale) window.addEventListener('pageshow', onPageShow);
     if ('prerendering' in document && document.prerendering) {
-      document.addEventListener('prerenderingchange', reportView, { once: true });
-      return () => document.removeEventListener('prerenderingchange', reportView);
+      document.addEventListener('prerenderingchange', activate, { once: true });
+    } else {
+      reportView();
     }
-
-    reportView();
+    return () => {
+      document.removeEventListener('prerenderingchange', activate);
+      if (locale) window.removeEventListener('pageshow', onPageShow);
+    };
   }, [pathname]);
 
   return null;

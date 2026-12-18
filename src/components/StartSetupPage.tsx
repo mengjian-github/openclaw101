@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Locale } from '@/lib/i18n';
 import { trackConversionGoal, trackEvent } from '@/lib/analytics';
+import { resetSetupTracking, trackSetupTask } from '@/lib/setup-analytics';
 
 interface StartSetupPageProps {
   locale: Locale;
@@ -251,8 +252,9 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
     }
   };
 
-  const toggleChecklistItem = (id: ChecklistId) => {
+  const toggleChecklistItem = (id: ChecklistId, intentional: boolean) => {
     if (checkedItems === null) return;
+    if (intentional) trackSetupTask(locale, 'task_start');
 
     const nextChecked = !checkedItems[id];
     const nextItems = { ...checkedItems, [id]: nextChecked };
@@ -285,7 +287,8 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
     }
   };
 
-  const resetChecklist = () => {
+  const resetChecklist = (intentional: boolean) => {
+    if (intentional) resetSetupTracking(locale);
     setCheckedItems(emptyChecklist);
     setVerificationHint(false);
     setSaveStatus(persistChecklist(null) ? null : 'failed');
@@ -430,7 +433,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                       type="button"
                       disabled={checkedItems === null}
                       aria-pressed={checkedItems?.[id] ?? false}
-                      onClick={() => toggleChecklistItem(id)}
+                      onClick={(event) => toggleChecklistItem(id, event.isTrusted)}
                       className="flex w-full items-center gap-2 whitespace-normal rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
                     >
                       <span aria-hidden="true" className="shrink-0 text-emerald-300">{checkedItems?.[id] ? '☑' : '□'}</span>
@@ -446,7 +449,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                 <button
                   type="button"
                   disabled={checkedItems === null}
-                  onClick={resetChecklist}
+                  onClick={(event) => resetChecklist(event.isTrusted)}
                   className="shrink-0 rounded-lg px-2 py-2 font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white"
                 >
                   {t.resetChecklist}
@@ -454,7 +457,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
               </div>
               <button
                 type="button"
-                onClick={() => {
+                onClick={(event) => {
                   if (!canVerifyFirstReply) {
                     setVerificationHint(true);
                     trackEvent('first_run_verified_attempt_blocked', {
@@ -467,6 +470,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                     return;
                   }
                   setVerificationHint(false);
+                  if (event.isTrusted) trackSetupTask(locale, 'task_complete');
                   trackEvent('first_reply_verified_click', { locale, page: pagePath, source: 'checklist_button' });
                   trackEvent('first_run_verified', { locale, page: pagePath, source: 'checklist_button' });
                   trackConversionGoal('first_run_verified', { locale, page: pagePath, source: 'checklist_button' });
