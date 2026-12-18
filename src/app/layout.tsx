@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
+import SiteEvents from '@/components/SiteEvents';
+import { analyticsTags, ga4MeasurementId, plausibleScript, siteEventsEndpoint } from '@/lib/site-settings';
 import './globals.css';
 import {
   DEFAULT_OG_IMAGE,
@@ -79,36 +81,37 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
 
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-86ESEQC7V8"
-          strategy="afterInteractive"
-        />
-        <Script id="ga4" strategy="afterInteractive">
-          {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-86ESEQC7V8');`}
-        </Script>
+        <meta name="site_events" content={siteEventsEndpoint} />
+        <Script id="site-analytics" strategy="beforeInteractive">
+          {`(function(w,d){
+  if (w.location.origin !== ${JSON.stringify(SITE_URL)}) return;
+  function load(src) {
+    var script = d.createElement('script');
+    script.async = true;
+    script.src = src;
+    d.head.appendChild(script);
+  }
 
-        <Script
-          src="https://plausible.shipsolo.io/js/pa-JFzm3YyWo6Cak1n9mzePz.js"
-          strategy="afterInteractive"
-        />
-        <Script id="plausible" strategy="afterInteractive">
-          {`window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)};
-plausible.init=plausible.init||function(i){plausible.o=i||{}};
-plausible.init();`}
-        </Script>
+  w.dataLayer = w.dataLayer || [];
+  w.gtag = w.gtag || function(){w.dataLayer.push(arguments);};
+  w.gtag('js', new Date());
+  w.gtag('config', '${ga4MeasurementId}', {send_page_view: false});
+  load('https://www.googletagmanager.com/gtag/js?id=${ga4MeasurementId}');
 
-        <Script id="microsoft-clarity" strategy="afterInteractive">
-          {`(function(c,l,a,r,i,t,y){
-  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "x1vov2nx6p");`}
+  w.plausible = w.plausible || function(){(w.plausible.q=w.plausible.q||[]).push(arguments);};
+  w.plausible.init = w.plausible.init || function(i){w.plausible.o=i||{};};
+  w.plausible.init({autoCapturePageviews: false});
+  load(${JSON.stringify(plausibleScript)});
+
+  w.clarity = w.clarity || function(){(w.clarity.q=w.clarity.q||[]).push(arguments);};
+  load('https://www.clarity.ms/tag/${analyticsTags.clarity}');
+})(window, document);`}
         </Script>
       </head>
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        <SiteEvents />
+        {children}
+      </body>
     </html>
   );
 }

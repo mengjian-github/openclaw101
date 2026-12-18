@@ -8,6 +8,59 @@ interface StartSetupPageProps {
   locale: Locale;
 }
 
+const checklistStorageKey = 'openclaw101:start:checklist:v1';
+const emptyChecklist = {
+  runtimeChosen: false,
+  modelReady: false,
+  botReady: false,
+  installCopied: false,
+  replyChecked: false,
+};
+
+type Checklist = typeof emptyChecklist;
+type ChecklistId = keyof Checklist;
+const checklistIds = Object.keys(emptyChecklist) as ChecklistId[];
+
+function readChecklist(): Checklist | null {
+  try {
+    const raw = window.localStorage.getItem(checklistStorageKey);
+    if (raw === null) return null;
+
+    const stored: unknown = JSON.parse(raw);
+    if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
+
+    const entries = Object.entries(stored);
+    if (entries.length === 0 || entries.length > checklistIds.length) return null;
+
+    // Rebuild from known boolean flags only, never spread a stored object into state.
+    const flags = { ...emptyChecklist };
+    for (const [key, value] of entries) {
+      const id = checklistIds.find((candidate) => candidate === key);
+      if (!id || typeof value !== 'boolean') return null;
+      flags[id] = value;
+    }
+    return flags;
+  } catch {
+    return null;
+  }
+}
+
+function persistChecklist(flags: Checklist | null): boolean {
+  try {
+    const storage = window.localStorage;
+    if (flags === null) {
+      storage.removeItem(checklistStorageKey);
+      return storage.getItem(checklistStorageKey) === null;
+    }
+
+    const payload = JSON.stringify(flags);
+    storage.setItem(checklistStorageKey, payload);
+    return storage.getItem(checklistStorageKey) === payload;
+  } catch {
+    return false;
+  }
+}
+
 const copy = {
   en: {
     badge: '10-minute first assistant onboarding',
@@ -29,7 +82,16 @@ const copy = {
       ['first-message', '4', 'Send the first message', 'After Telegram admin setup, message your bot and verify that your assistant answers from your own runtime.'],
     ],
     checklistTitle: 'First-run checklist',
-    checklist: ['Runtime chosen', 'Model access ready', 'Telegram bot token stored privately', 'Install command copied', 'First reply verified'],
+    checklist: {
+      runtimeChosen: 'Runtime chosen',
+      modelReady: 'Model access ready',
+      botReady: 'Telegram bot token stored privately',
+      installCopied: 'Install command copied',
+      replyChecked: 'First reply verified',
+    },
+    checklistSaved: 'Saved on this device',
+    checklistSaveFailed: 'Could not update progress on this device. Changes may be lost on reload.',
+    resetChecklist: 'Reset checklist',
     proofTitle: 'What counts as a verified first run?',
     proof: [
       ['install', 'Install copied', 'You copied the command and ran it in your own terminal.'],
@@ -74,7 +136,16 @@ const copy = {
       ['first-message', '4', '发送第一条消息', '配置 Telegram 管理员后，给你的 Bot 发消息，确认助手从你的运行环境回复。'],
     ],
     checklistTitle: '首次运行检查清单',
-    checklist: ['已选择运行环境', '模型访问已准备', 'Telegram Bot Token 已私密保存', '安装命令已复制', '第一条回复已验证'],
+    checklist: {
+      runtimeChosen: '已选择运行环境',
+      modelReady: '模型访问已准备',
+      botReady: 'Telegram Bot Token 已私密保存',
+      installCopied: '安装命令已复制',
+      replyChecked: '第一条回复已验证',
+    },
+    checklistSaved: '进度已保存在此设备上',
+    checklistSaveFailed: '无法更新此设备上的进度，刷新后可能会丢失本次更改。',
+    resetChecklist: '重置清单',
     proofTitle: '什么才算首次运行已验证？',
     proof: [
       ['install', '已复制并执行安装命令', '安装命令已在你自己的终端里运行，不是在网页里点过就算完成。'],
@@ -154,22 +225,18 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
   const t = copy[locale];
   const pagePath = locale === 'zh' ? '/zh/start' : '/start';
   const [copied, setCopied] = useState(false);
-  const [checkedItems, setCheckedItems] = useState<string[]>([]);
+  const [checkedItems, setCheckedItems] = useState<Checklist | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'failed' | null>(null);
   const [verificationHint, setVerificationHint] = useState(false);
-  const completedCount = checkedItems.length;
-  const canVerifyFirstReply = completedCount === t.checklist.length;
+  const completedCount = checklistIds.filter((id) => checkedItems?.[id]).length;
+  const canVerifyFirstReply = completedCount === checklistIds.length;
 
+  // Restore only after hydration. Writes and checklist events belong to user actions.
   useEffect(() => {
-    if (completedCount !== t.checklist.length) {
-      return;
-    }
-
-    trackEvent('first_run_checklist_complete', {
-      locale,
-      page: pagePath,
-      total_count: t.checklist.length,
-    });
-  }, [completedCount, locale, pagePath, t.checklist.length]);
+    const restored = readChecklist();
+    setCheckedItems(restored ?? emptyChecklist);
+    setSaveStatus(restored ? 'saved' : null);
+  }, []);
 
   const copyInstallCommand = async () => {
     try {
@@ -184,26 +251,44 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
     }
   };
 
-  const toggleChecklistItem = (item: string) => {
-    setCheckedItems((current) => {
-      const nextChecked = !current.includes(item);
-      const nextItems = nextChecked ? [...current, item] : current.filter((value) => value !== item);
-      trackEvent('checklist_item_toggle', {
-        locale,
-        page: pagePath,
-        item,
-        checked: nextChecked,
-      });
-      trackEvent('first_run_checklist_progress', {
-        locale,
-        page: pagePath,
-        item,
-        checked: nextChecked,
-        checked_count: nextItems.length,
-        total_count: t.checklist.length,
-      });
-      return nextItems;
+  const toggleChecklistItem = (id: ChecklistId) => {
+    if (checkedItems === null) return;
+
+    const nextChecked = !checkedItems[id];
+    const nextItems = { ...checkedItems, [id]: nextChecked };
+    const nextCount = completedCount + (nextChecked ? 1 : -1);
+    setCheckedItems(nextItems);
+    setVerificationHint(false);
+    setSaveStatus(persistChecklist(nextItems) ? 'saved' : 'failed');
+
+    const item = t.checklist[id];
+    trackEvent('checklist_item_toggle', {
+      locale,
+      page: pagePath,
+      item,
+      checked: nextChecked,
     });
+    trackEvent('first_run_checklist_progress', {
+      locale,
+      page: pagePath,
+      item,
+      checked: nextChecked,
+      checked_count: nextCount,
+      total_count: checklistIds.length,
+    });
+    if (nextChecked && nextCount === checklistIds.length) {
+      trackEvent('first_run_checklist_complete', {
+        locale,
+        page: pagePath,
+        total_count: checklistIds.length,
+      });
+    }
+  };
+
+  const resetChecklist = () => {
+    setCheckedItems(emptyChecklist);
+    setVerificationHint(false);
+    setSaveStatus(persistChecklist(null) ? null : 'failed');
   };
 
   return (
@@ -265,21 +350,21 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
       </section>
 
       <section className="px-4 pb-24">
-        <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[1fr_360px]">
-          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-6 [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_360px] [&_:focus-visible]:outline [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-emerald-300">
+          <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-8">
             <h2 className="text-2xl font-black">{t.stepsTitle}</h2>
             <div className="mt-6 space-y-4">
               {t.steps.map(([id, number, title, desc]) => (
                 <article
                   key={id}
                   id={id}
-                  className="scroll-mt-24 rounded-2xl border border-white/10 bg-gray-900/70 p-5"
+                  className="scroll-mt-24 rounded-2xl border border-white/10 bg-gray-900/70 p-4 sm:p-5"
                 >
-                  <div className="flex gap-4">
+                  <div className="flex gap-3 sm:gap-4">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500 font-black">
                       {number}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-white">{title}</h3>
                       <p className="mt-2 text-sm leading-6 text-white/62">{desc}</p>
                       {id === 'access' ? (
@@ -295,7 +380,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                               target: 'https://t.me/BotFather',
                             })
                           }
-                          className="mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300/25 bg-sky-300/10 px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-300/15"
+                          className="mt-3 inline-flex max-w-full items-center gap-1 whitespace-normal rounded-lg border border-sky-300/25 bg-sky-300/10 px-3 py-1.5 text-xs font-bold text-sky-100 transition hover:bg-sky-300/15"
                         >
                           {t.botfatherCta}
                         </a>
@@ -310,43 +395,63 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
             </div>
           </div>
 
-          <aside className="space-y-6">
+          <aside className="min-w-0 space-y-6">
             <div className="hidden rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-6 lg:block">
               <h2 className="text-xl font-black text-emerald-100">{t.noteTitle}</h2>
               <p className="mt-3 text-sm leading-6 text-emerald-50/75">{t.note}</p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
               <div className="text-sm font-semibold text-white/50">{t.commandLabel}</div>
-              <pre className="mt-3 overflow-x-auto rounded-2xl bg-black/60 p-4 text-sm text-emerald-200"><code>{t.command}</code></pre>
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label={t.commandLabel}
+                className="mt-3 w-full max-w-full overflow-x-auto whitespace-pre rounded-2xl bg-black/60 p-4 text-sm text-emerald-200"
+              ><code>{t.command}</code></pre>
               <button
                 type="button"
                 onClick={copyInstallCommand}
-                className="mt-3 w-full rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-3 text-sm font-bold text-emerald-100 transition hover:bg-emerald-300/15"
+                className="mt-3 w-full whitespace-normal rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-3 text-sm font-bold text-emerald-100 transition hover:bg-emerald-300/15"
               >
                 {copied ? '✓ Copied' : locale === 'zh' ? '复制安装命令' : 'Copy install command'}
               </button>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-black">{t.checklistTitle}</h2>
-                <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-white/55">
-                  {completedCount}/{t.checklist.length}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="min-w-0 text-lg font-black">{t.checklistTitle}</h2>
+                <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-bold text-white/55">
+                  {completedCount}/{checklistIds.length}
                 </span>
               </div>
               <ul className="mt-3 space-y-2 text-sm text-white/68">
-                {t.checklist.map((item) => (
-                  <li key={item}>
+                {checklistIds.map((id) => (
+                  <li key={id}>
                     <button
                       type="button"
-                      onClick={() => toggleChecklistItem(item)}
-                      className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
+                      disabled={checkedItems === null}
+                      aria-pressed={checkedItems?.[id] ?? false}
+                      onClick={() => toggleChecklistItem(id)}
+                      className="flex w-full items-center gap-2 whitespace-normal rounded-lg px-2 py-1 text-left transition hover:bg-white/[0.04]"
                     >
-                      <span className="text-emerald-300">{checkedItems.includes(item) ? '☑' : '□'}</span>
-                      <span>{item}</span>
+                      <span aria-hidden="true" className="shrink-0 text-emerald-300">{checkedItems?.[id] ? '☑' : '□'}</span>
+                      <span className="min-w-0">{t.checklist[id]}</span>
                     </button>
                   </li>
                 ))}
               </ul>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs leading-5">
+                <span role="status" className={`min-w-0 flex-1 ${saveStatus === 'failed' ? 'text-amber-200' : 'text-emerald-200'}`}>
+                  {saveStatus === 'saved' ? t.checklistSaved : saveStatus === 'failed' ? t.checklistSaveFailed : null}
+                </span>
+                <button
+                  type="button"
+                  disabled={checkedItems === null}
+                  onClick={resetChecklist}
+                  className="shrink-0 rounded-lg px-2 py-2 font-semibold text-white/65 transition hover:bg-white/[0.04] hover:text-white"
+                >
+                  {t.resetChecklist}
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -357,7 +462,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                       page: pagePath,
                       source: 'checklist_button',
                       checked_count: completedCount,
-                      total_count: t.checklist.length,
+                      total_count: checklistIds.length,
                     });
                     return;
                   }
@@ -368,14 +473,14 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                   trackEvent('start_setup_completed', { locale, page: pagePath, source: 'checklist_button' });
                 }}
                 aria-disabled={!canVerifyFirstReply}
-                className={`mt-4 w-full rounded-xl px-4 py-3 text-sm font-bold text-white transition ${canVerifyFirstReply ? 'bg-blue-600 hover:bg-blue-500' : 'border border-blue-300/20 bg-blue-500/20 cursor-not-allowed'}`}
+                className={`mt-4 w-full whitespace-normal rounded-xl px-4 py-3 text-sm font-bold text-white transition ${canVerifyFirstReply ? 'bg-blue-600 hover:bg-blue-500' : 'border border-blue-300/20 bg-blue-500/20 cursor-not-allowed'}`}
               >
                 {locale === 'zh' ? '我已经收到第一条回复' : 'I got the first reply'}
               </button>
               <p className={`mt-2 text-xs leading-5 ${canVerifyFirstReply ? 'text-blue-100/70' : 'text-blue-200/80'}`}>
                 {canVerifyFirstReply
                   ? (locale === 'zh' ? '检查清单已完成，现在可以标记第一条回复为已验证。' : 'Checklist complete. You can now mark the first reply as verified.')
-                  : (locale === 'zh' ? `先勾选上面 ${t.checklist.length} 项，再点此按钮，避免将未完成安装误记为完成。` : `Check all ${t.checklist.length} items first, then click this button to avoid counting an incomplete install as done.`)
+                  : (locale === 'zh' ? `先勾选上面 ${checklistIds.length} 项，再点此按钮，避免将未完成安装误记为完成。` : `Check all ${checklistIds.length} items first, then click this button to avoid counting an incomplete install as done.`)
                 }
               </p>
               {!canVerifyFirstReply && verificationHint ? (
@@ -429,7 +534,7 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
             <h2 className="text-2xl font-black">{t.rescueTitle}</h2>
             <p className="mt-3 text-sm leading-6 text-white/62">{t.rescueIntro}</p>
           </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="mt-6 grid grid-cols-1 gap-4 [overflow-wrap:anywhere] md:grid-cols-2">
             {t.rescue.map(([id, title, body]) => (
               <a
                 key={id}
