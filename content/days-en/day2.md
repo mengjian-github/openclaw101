@@ -191,7 +191,7 @@ Open Telegram, find the Bot you just created, send a message:
 
 > Hello! Who are you?
 
-Wait a few seconds—you'll receive a reply.
+Give your bot a few seconds to reply. If the gateway is reachable but your bot stays silent, follow the [checks for a Telegram bot that doesn't reply](/openclaw-tutorial#telegram-no-reply).
 
 ![Xiaomo's first conversation](/images/days/day2/first-chat.jpg)
 
