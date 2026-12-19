@@ -226,7 +226,7 @@ Tomorrow, we start building.
 
 > Tomorrow we're going hands-on. One command to install OpenClaw, connect to Telegram, and send your first message to your AI assistant.
 >
-> Get your server (or laptop) ready, see you tomorrow.
+> Get your server (or laptop) ready, see you tomorrow. If that first reply doesn't come through, use the [first-reply checks for installation, gateway, and Telegram problems](/openclaw-tutorial#first-reply-troubleshooting) to work out where setup got stuck.
 
 Next chapter 👉 [Day 2: Build Your Assistant in 10 Minutes](/day/2)
 
