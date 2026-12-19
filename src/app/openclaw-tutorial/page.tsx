@@ -89,46 +89,39 @@ const faq = [
   },
 ];
 
-const beginnerSections = [
+const diagnostics = [
   {
-    title: 'What OpenClaw is',
-    body:
-      'OpenClaw is a self-hosted AI assistant framework. Instead of only chatting in a web app, you run an assistant that can connect to tools, remember context, use skills, and work through channels such as Telegram.',
+    id: 'installation-failure',
+    label: 'Installation failure',
+    title: 'The installer failed or the OpenClaw command was not found',
+    check: 'Open a new terminal in the same environment where you ran the installer and check whether the CLI is available:',
+    command: 'openclaw --version',
+    expected: 'A version number means the CLI is available in this shell. It does not mean onboarding finished or the gateway is running.',
+    next: 'If the shell still cannot find OpenClaw, use the official install guide to check the installer error and the PATH instructions for your platform before retrying. If a version appears but the wizard never finished, follow the onboarding steps in that guide instead of reinstalling.',
+    source: 'OpenClaw installation guide',
+    href: 'https://docs.openclaw.ai/install',
   },
   {
-    title: 'Prerequisites before you install',
-    body:
-      'Prepare one runtime machine, one model login or API key, and one Telegram bot token. Keep tokens private and do not paste them into public chats, screenshots, or GitHub issues.',
+    id: 'gateway-not-running',
+    label: 'Gateway not running',
+    title: 'OpenClaw is installed, but the gateway is not responding',
+    check: 'On the machine that should be running the gateway, check the service and its connection probe:',
+    command: 'openclaw gateway status',
+    expected: 'For a healthy local background service, look for a running runtime and a successful RPC probe. A running service alone does not mean the gateway is reachable.',
+    next: 'If the service is installed but stopped, start it with `openclaw gateway start` and check its status again. If the service is missing, follow the gateway guide for your platform. If the service is running but the probe still fails, inspect the latest gateway error with `openclaw logs --follow` if reachable, or use the service log location shown by the status command if it is not.',
+    source: 'OpenClaw gateway troubleshooting',
+    href: 'https://docs.openclaw.ai/gateway/troubleshooting',
   },
   {
-    title: 'Windows or server: which should beginners choose?',
-    body:
-      'Choose native Windows when you want the fastest local test. Choose a small Ubuntu server when you want the assistant online all day. WSL2 is optional, not a blocker for the first run.',
-  },
-  {
-    title: 'Safe copy-paste setup route',
-    body:
-      'Copy the install command from the checklist page, run it in your own terminal, follow the QuickStart prompts, then add the Telegram bot token and model access only inside your local or server environment.',
-  },
-  {
-    title: 'Verify the first reply',
-    body:
-      'After configuration, message your Telegram bot. A successful first reply proves the runtime, bot token, model access, and admin allowlist are all wired correctly.',
-  },
-  {
-    title: 'Troubleshooting the first run',
-    body:
-      'If the bot does not reply, check the token, admin allowlist, model login, terminal logs, and whether the OpenClaw process is still running before reinstalling.',
-  },
-  {
-    title: 'Examples and use cases',
-    body:
-      'Once the first reply works, use OpenClaw for personal reminders, writing workflows, browser-backed research, file operations, daily summaries, and proactive automation.',
-  },
-  {
-    title: 'Next steps after the tutorial',
-    body:
-      'Continue the 7-day path: define your assistant soul, connect your digital life, install useful skills, and turn repeated workflows into durable automations.',
+    id: 'telegram-no-reply',
+    label: 'Telegram no reply',
+    title: 'The gateway responds, but your Telegram bot does not reply',
+    check: 'Send a private message to your own bot, then check the Telegram channel from the gateway machine:',
+    command: 'openclaw channels status --probe',
+    expected: 'Look for a configured, running Telegram channel and a successful probe. That checks the channel connection, not whether your Telegram account is authorized or your model can answer.',
+    next: 'If the probe reports a bot authentication error, check locally that the configured token belongs to the intended bot. If it reports a network error, check outbound access to Telegram from the gateway machine. If the probe succeeds and you use DM pairing, run `openclaw pairing list telegram` and approve only a request you recognize as your own. If you use an allowlist, check that your numeric Telegram user ID is included without opening access to everyone. If access is correct but there is still no reply, watch `openclaw logs --follow` while resending one DM and address the error it reports. For example, follow your model provider’s sign-in steps if the log reports a model authentication error.',
+    source: 'OpenClaw Telegram setup and troubleshooting',
+    href: 'https://docs.openclaw.ai/channels/telegram',
   },
 ];
 
@@ -136,21 +129,6 @@ const decisionTable = [
   ['Fast local test', 'Native Windows', 'You only need a quick first reply and do not need 24/7 uptime yet.'],
   ['Always-on assistant', 'Small Ubuntu server', 'You want Telegram to answer while your laptop is closed.'],
   ['Team or advanced workflows', 'Server + monitored process', 'You plan to add scheduled tasks, browser automation, or shared workflows.'],
-];
-
-const serpAnswerBlocks = [
-  {
-    title: 'Fastest OpenClaw tutorial route',
-    body: 'For most beginners, the fastest route is: prepare Telegram BotFather, choose native Windows or a small Ubuntu server, run the installer, finish QuickStart, then send one message to prove the assistant is alive.',
-  },
-  {
-    title: 'What to verify before moving on',
-    body: 'Do not count setup as done after the installer exits. The reliable proof is a Telegram reply from the runtime you control, plus a saved config that keeps tokens out of public chats and repositories.',
-  },
-  {
-    title: 'When to use the full 7-day guide',
-    body: 'Use the 7-day path after the first reply works. It adds soul design, tools, memory, skills, proactive jobs, and daily automation without making the first install harder than it needs to be.',
-  },
 ];
 
 const videoComparisonRows = [
@@ -211,7 +189,7 @@ const leadProxyCards = [
   },
   {
     title: 'Community troubleshooting',
-    body: 'Best after the reader has a first-run screenshot, token state, or terminal log.',
+    body: 'Describe the symptom and what you checked. Keep tokens, keys, pairing codes, and raw logs private.',
     href: 'https://discord.com/invite/clawd?utm_source=openclaw101&utm_medium=openclaw_tutorial&utm_campaign=lead_proxy',
     label: 'Open community',
     eventName: 'community_click' as const,
@@ -298,7 +276,7 @@ export default function OpenClawTutorialPage() {
             ← OpenClaw 101
           </Link>
           <div className="inline-flex rounded-full border border-blue-400/25 bg-blue-400/10 px-4 py-2 text-sm font-semibold text-blue-200">
-            Complete beginner tutorial · checked 2026-07-07
+            Beginner setup and troubleshooting
           </div>
           <h1 className="mt-8 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">
             OpenClaw Tutorial: Install, Connect Telegram, Verify the First Assistant Reply
@@ -364,22 +342,45 @@ export default function OpenClawTutorialPage() {
         </div>
       </section>
 
-      <section className="px-4 pb-20">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-8 max-w-3xl">
-            <h2 className="text-3xl font-black">Beginner guide: from zero to first reply</h2>
-            <p className="mt-3 leading-7 text-white/62">
-              This section expands the short checklist into a complete OpenClaw tutorial for beginners, with setup choices, safety notes, troubleshooting, and next steps.
-            </p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {beginnerSections.map((section) => (
-              <article key={section.title} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-                <h2 className="text-xl font-black text-white">{section.title}</h2>
-                <p className="mt-3 leading-7 text-white/66">{section.body}</p>
+      <section id="first-reply-troubleshooting" aria-labelledby="troubleshooting-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl [overflow-wrap:anywhere]">
+          <h2 id="troubleshooting-heading" className="text-3xl font-black">Troubleshoot your first OpenClaw reply</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-white/70">
+            Start with the symptom you see. If more than one applies, check installation first, then the gateway, then Telegram. Keep bot tokens, API keys, pairing codes, and raw diagnostic output private.
+          </p>
+          <nav aria-label="First-reply troubleshooting symptoms" className="mt-4">
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {diagnostics.map(({ id, label }) => (
+                <li key={id}><a href={`#${id}`} className="text-blue-300 underline underline-offset-4 hover:text-blue-200">{label}</a></li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-6 grid grid-cols-1 gap-4">
+            {diagnostics.map((diagnostic) => (
+              <article key={diagnostic.id} className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-6">
+                <h3 id={diagnostic.id} className="scroll-mt-8 text-xl font-black">{diagnostic.title}</h3>
+                <div className="mt-3 max-w-3xl space-y-3 leading-7 text-white/75">
+                  <p><strong className="text-white">Check:</strong> {diagnostic.check}</p>
+                  <pre className="max-w-full whitespace-pre-wrap break-words rounded-xl bg-gray-950 p-3 text-sm leading-6 text-emerald-200"><code>{diagnostic.command}</code></pre>
+                  <p><strong className="text-white">Expected:</strong> {diagnostic.expected}</p>
+                  <p>
+                    <strong className="text-white">Next:</strong>{' '}
+                    {diagnostic.next.split('`').map((part, index) => index % 2 === 0 ? part : (
+                      <code key={index} className="text-emerald-200">{part}</code>
+                    ))}
+                  </p>
+                  <p><a href={diagnostic.href} className="text-blue-300 underline underline-offset-4 hover:text-blue-200">{diagnostic.source}</a></p>
+                </div>
               </article>
             ))}
           </div>
+          <p className="mt-5 max-w-3xl leading-7 text-white/70">
+            After addressing the error, return to the{' '}
+            <TutorialTrackedLink href="/start#first-message" source="troubleshooting" intent="first_reply_check" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">
+              first-message step in the setup checklist
+            </TutorialTrackedLink>{' '}
+            and mark the first reply verified only after your bot answers.
+          </p>
         </div>
       </section>
 
@@ -399,26 +400,6 @@ export default function OpenClawTutorialPage() {
                 <TutorialTrackedLink href={`/day/${item.day}`} eventName="tutorial_step_click" source="day_path_grid" intent={`day_${item.day}_guide`} className="mt-4 inline-flex text-sm font-bold text-blue-300 hover:text-blue-200">
                   Open Day {item.day} →
                 </TutorialTrackedLink>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="px-4 pb-20">
-        <div className="mx-auto max-w-5xl rounded-3xl border border-blue-400/20 bg-blue-400/10 p-6 sm:p-8">
-          <div className="max-w-3xl">
-            <div className="text-sm font-bold uppercase tracking-[0.18em] text-blue-200/75">Snippet answer</div>
-            <h2 className="mt-3 text-2xl font-black">OpenClaw tutorial answer block for beginners</h2>
-            <p className="mt-3 leading-7 text-white/64">
-              Google currently needs a clearer beginner answer for “OpenClaw tutorial”. These blocks summarize the setup path, verification proof, and when to continue into the longer guide.
-            </p>
-          </div>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {serpAnswerBlocks.map((block) => (
-              <article key={block.title} className="rounded-2xl border border-white/10 bg-gray-950/55 p-5">
-                <h3 className="text-lg font-black text-white">{block.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-white/62">{block.body}</p>
               </article>
             ))}
           </div>
