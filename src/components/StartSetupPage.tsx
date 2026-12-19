@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Locale } from '@/lib/i18n';
 import { trackConversionGoal, trackEvent } from '@/lib/analytics';
 import { resetSetupTracking, trackSetupTask } from '@/lib/setup-analytics';
@@ -8,6 +8,14 @@ import { resetSetupTracking, trackSetupTask } from '@/lib/setup-analytics';
 interface StartSetupPageProps {
   locale: Locale;
 }
+
+// Installation command reference: https://docs.openclaw.ai/install
+const installCommands = {
+  bash: 'curl -fsSL https://openclaw.ai/install.sh | bash',
+  powershell: 'iwr -useb https://openclaw.ai/install.ps1 | iex',
+} as const;
+type Shell = keyof typeof installCommands;
+const shellOptions = Object.keys(installCommands) as Shell[];
 
 const checklistStorageKey = 'openclaw101:start:checklist:v1';
 const emptyChecklist = {
@@ -110,7 +118,12 @@ const copy = {
       ['process', 'OpenClaw process stopped', 'Restart the process and check the latest terminal log before changing configuration.'],
     ],
     commandLabel: 'Install command',
-    command: 'curl -fsSL https://openclaw.ai/install.sh | bash',
+    shellLabels: {
+      bash: 'Bash (macOS, Linux or WSL2)',
+      powershell: 'PowerShell (native Windows)',
+    },
+    copyCommand: 'Copy install command',
+    copied: '✓ Copied',
     botfatherCta: 'Open @BotFather in Telegram ↗',
     trust: ['Native Windows supported', 'QuickStart wizard', 'Telegram first channel', 'No platform lock-in'],
     safetyTitle: 'Do not paste secrets into public chats',
@@ -164,7 +177,12 @@ const copy = {
       ['process', 'OpenClaw 进程停止', '先重启进程并看最新终端日志，不要直接改配置或重装。'],
     ],
     commandLabel: '安装命令',
-    command: 'curl -fsSL https://openclaw.ai/install.sh | bash',
+    shellLabels: {
+      bash: 'Bash（macOS、Linux 或 WSL2）',
+      powershell: 'PowerShell（原生 Windows）',
+    },
+    copyCommand: '复制安装命令',
+    copied: '✓ 已复制',
     botfatherCta: '打开 Telegram @BotFather ↗',
     trust: ['支持原生 Windows', 'QuickStart 向导', 'Telegram 首选通道', '不绑定平台'],
     safetyTitle: '不要把 secrets 发到公开聊天里',
@@ -225,7 +243,10 @@ const leadOptions = {
 export default function StartSetupPage({ locale }: StartSetupPageProps) {
   const t = copy[locale];
   const pagePath = locale === 'zh' ? '/zh/start' : '/start';
+  const [shell, setShell] = useState<Shell>('bash');
+  const command = installCommands[shell];
   const [copied, setCopied] = useState(false);
+  const copyRequest = useRef(0);
   const [checkedItems, setCheckedItems] = useState<Checklist | null>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'failed' | null>(null);
   const [verificationHint, setVerificationHint] = useState(false);
@@ -239,16 +260,27 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
     setSaveStatus(restored ? 'saved' : null);
   }, []);
 
+  const selectShell = (next: Shell) => {
+    // Invalidate pending writes and timers, even when switching back to the same shell.
+    copyRequest.current += 1;
+    setCopied(false);
+    setShell(next);
+  };
+
   const copyInstallCommand = async () => {
+    const request = ++copyRequest.current;
     try {
-      await navigator.clipboard.writeText(t.command);
+      await navigator.clipboard.writeText(command);
       trackEvent('install_command_copy', { locale, page: pagePath, source: 'start_page' });
       trackEvent('copy_install_command', { locale, page: pagePath, source: 'start_page' });
       trackEvent('first_run_install_copy', { locale, page: pagePath, source: 'start_page' });
+      if (request !== copyRequest.current) return;
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => {
+        if (request === copyRequest.current) setCopied(false);
+      }, 2000);
     } catch {
-      setCopied(false);
+      if (request === copyRequest.current) setCopied(false);
     }
   };
 
@@ -404,19 +436,38 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
               <p className="mt-3 text-sm leading-6 text-emerald-50/75">{t.note}</p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-              <div className="text-sm font-semibold text-white/50">{t.commandLabel}</div>
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-semibold text-white/75">{t.commandLabel}</legend>
+                {shellOptions.map((option) => (
+                  <label
+                    key={option}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-sm transition ${shell === option ? 'bg-emerald-300/10 text-emerald-100' : 'text-white/75 hover:bg-white/[0.04]'}`}
+                  >
+                    <input
+                      type="radio"
+                      name="install-shell"
+                      value={option}
+                      checked={shell === option}
+                      onChange={() => selectShell(option)}
+                      className="h-4 w-4 shrink-0 accent-emerald-400"
+                    />
+                    {t.shellLabels[option]}
+                  </label>
+                ))}
+              </fieldset>
               <pre
                 tabIndex={0}
                 role="region"
-                aria-label={t.commandLabel}
-                className="mt-3 w-full max-w-full overflow-x-auto whitespace-pre rounded-2xl bg-black/60 p-4 text-sm text-emerald-200"
-              ><code>{t.command}</code></pre>
+                aria-label={`${t.commandLabel}: ${t.shellLabels[shell]}`}
+                className="mt-3 w-full max-w-full overflow-x-auto whitespace-pre-wrap rounded-2xl bg-black/60 p-4 text-sm text-emerald-200 [overflow-wrap:anywhere]"
+              ><code>{command}</code></pre>
               <button
                 type="button"
                 onClick={copyInstallCommand}
+                aria-live="polite"
                 className="mt-3 w-full whitespace-normal rounded-xl border border-emerald-300/25 bg-emerald-300/10 px-4 py-3 text-sm font-bold text-emerald-100 transition hover:bg-emerald-300/15"
               >
-                {copied ? '✓ Copied' : locale === 'zh' ? '复制安装命令' : 'Copy install command'}
+                {copied ? t.copied : t.copyCommand}
               </button>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">

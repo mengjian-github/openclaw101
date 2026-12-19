@@ -53,6 +53,7 @@ function browser(locale, options = {}) {
   let now = options.now ?? epoch;
   const requests = [];
   const external = [];
+  const timers = [];
   const listeners = new Map();
   const events = {
     addEventListener: (name, fn) => listeners.set(name, fn),
@@ -70,7 +71,7 @@ function browser(locale, options = {}) {
       getEntriesByType: () => navigation ? [{ type: navigation }] : [],
       navigation: options.legacy === undefined ? undefined : { type: options.legacy },
     },
-    setTimeout: () => 0,
+    setTimeout: callback => timers.push(callback),
     plausible: name => external.push(name), gtag: () => {}, clarity: () => {},
   };
   const fetch = async (url, init) => {
@@ -83,18 +84,23 @@ function browser(locale, options = {}) {
     static now() { return now; }
   }
   const realm = createContext({ window, document, navigator, fetch, URL, URLSearchParams, Date: Clock });
-  let hooks = [];
+  let pageHooks = [];
+  let viewHooks = [];
+  let hooks = pageHooks;
   let cursor = 0;
   let effects = [];
-  let pathRef = { current: null };
   const react = {
     useState(initial) {
+      const state = hooks;
       const index = cursor++;
-      if (!(index in hooks)) hooks[index] = initial;
-      return [hooks[index], value => { hooks[index] = typeof value === 'function' ? value(hooks[index]) : value; }];
+      if (!(index in state)) state[index] = initial;
+      return [state[index], value => { state[index] = typeof value === 'function' ? value(state[index]) : value; }];
     },
     useEffect: fn => effects.push(fn),
-    useRef: () => pathRef,
+    useRef(initial) {
+      const index = cursor++;
+      return hooks[index] ??= { current: initial };
+    },
   };
   const jsx = (type, props) => ({ type, props });
   const modules = new Map([
@@ -115,7 +121,9 @@ function browser(locale, options = {}) {
   let cleanup;
   function view(next = location.pathname, remount = false) {
     cleanup?.();
-    if (remount) pathRef = { current: null };
+    if (remount) viewHooks = [];
+    hooks = viewHooks;
+    cursor = 0;
     location.pathname = next;
     effects = [];
     SiteEvents();
@@ -125,32 +133,40 @@ function browser(locale, options = {}) {
     cleanup = effect(); // React effect replay, with the same ref.
   }
   function render() {
+    hooks = pageHooks;
     cursor = 0;
     effects = [];
     return Page({ locale });
   }
   function mount() {
-    hooks = [];
+    pageHooks = [];
     render();
     for (const effect of effects) { effect(); effect(); }
   }
   function controls() {
     const buttons = [];
+    const radios = [];
+    const commands = [];
     function visit(node) {
       if (Array.isArray(node)) return node.forEach(visit);
       if (!node?.props) return;
       if (node.type === 'button') buttons.push(node.props);
+      if (node.type === 'code') commands.push(node.props.children);
+      if (node.type === 'label' && Array.isArray(node.props.children)) {
+        const [input, label] = node.props.children;
+        if (input?.type === 'input' && input.props.type === 'radio') radios.push({ ...input.props, label });
+      }
       visit(node.props.children);
     }
     visit(render());
     const checks = buttons.filter(button => 'aria-pressed' in button);
     assert.equal(checks.length, 5);
-    return {
-      checks,
-      confirm: buttons.find(button => 'aria-disabled' in button),
-      reset: buttons.find(button => button.children === (locale === 'zh' ? '重置清单' : 'Reset checklist')),
-      copy: buttons[0],
-    };
+    const confirm = buttons.find(button => 'aria-disabled' in button);
+    const reset = buttons.find(button => button.children === (locale === 'zh' ? '重置清单' : 'Reset checklist'));
+    const copies = buttons.filter(button => !checks.includes(button) && button !== confirm && button !== reset);
+    assert.equal(copies.length, 1, 'one installation copy action');
+    assert.equal(commands.length, 1, 'one displayed installation command');
+    return { checks, confirm, reset, copy: copies[0], radios, command: commands[0] };
   }
   function click(button, trusted = true) { return button.onClick({ isTrusted: trusted }); }
   function fill() {
@@ -163,7 +179,7 @@ function browser(locale, options = {}) {
   view();
   mount();
   return {
-    path, local, session, window, document, requests, external, controls, click, fill, mount, view, standard,
+    path, local, session, window, document, requests, external, timers, controls, click, fill, mount, view, standard,
     names: () => standard().map(body => body.name),
     time: value => { now = value; },
     dispatch: (name, event) => listeners.get(name)?.(event),
@@ -197,7 +213,107 @@ async function assertAccepted(request) {
   assert.equal(stored[5], '');
 }
 
+async function checkInstallSelector(locale, denied) {
+  const commands = {
+    bash: 'curl -fsSL https://openclaw.ai/install.sh | bash',
+    powershell: 'iwr -useb https://openclaw.ai/install.ps1 | iex',
+  };
+  const labels = locale === 'zh'
+    ? ['Bash（macOS、Linux 或 WSL2）', 'PowerShell（原生 Windows）']
+    : ['Bash (macOS, Linux or WSL2)', 'PowerShell (native Windows)'];
+  const copyLabel = locale === 'zh' ? '复制安装命令' : 'Copy install command';
+  const copiedLabel = locale === 'zh' ? '✓ 已复制' : '✓ Copied';
+  const saved = JSON.stringify({ ...full, installCopied: false, replyChecked: false });
+  const writes = [];
+  let resolveWrite;
+  const run = browser(locale, {
+    query: denied ? '?consent=denied' : '',
+    local: new Map([[progressKey, saved]]),
+    navigator: { clipboard: { writeText(text) {
+      writes.push(text);
+      return new Promise(resolve => { resolveWrite = resolve; });
+    } } },
+  });
+  const initialNames = denied ? [] : ['page_view'];
+  const initialStorage = [[...run.local], [...run.session]];
+  function inspect(shell, copied = false) {
+    const controls = run.controls();
+    assert.deepEqual(controls.radios.map(radio => radio.value), ['bash', 'powershell']);
+    assert.deepEqual(controls.radios.map(radio => radio.label), labels);
+    assert.ok(controls.radios.every(radio => radio.name === 'install-shell' && !radio.disabled));
+    assert.deepEqual(controls.radios.filter(radio => radio.checked).map(radio => radio.value), [shell]);
+    assert.equal(controls.command, commands[shell]);
+    assert.equal(controls.copy.children, copied ? copiedLabel : copyLabel);
+    return controls;
+  }
+  function switchTo(shell) {
+    const snapshot = () => [
+      [...run.local], [...run.session], run.window.location.search,
+      run.requests.length, run.external.length, writes.length,
+      run.controls().checks.map(check => check['aria-pressed']), run.controls().confirm['aria-disabled'],
+    ];
+    const before = snapshot();
+    const radio = run.controls().radios.find(option => option.value === shell);
+    assert.equal(radio.checked, false);
+    radio.onChange({ target: { value: shell, checked: true } });
+    inspect(shell);
+    assert.deepEqual(snapshot(), before, 'switching only changes the chosen shell and copy feedback');
+  }
+  function startCopy(shell) {
+    const { copy, command } = inspect(shell);
+    const count = writes.length;
+    const pending = run.click(copy);
+    assert.equal(writes.length, count + 1);
+    assert.equal(writes[count], command);
+    return pending;
+  }
+
+  assert.deepEqual(inspect('bash').checks.map(check => check['aria-pressed']), [true, true, true, false, false]);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(run.names(), initialNames);
+  const late = startCopy('bash');
+  switchTo('powershell');
+  switchTo('bash');
+  resolveWrite();
+  await late;
+  inspect('bash');
+  assert.equal(run.timers.length, 0, 'late success must not schedule feedback');
+
+  let previousTimer;
+  for (const shell of ['powershell', 'bash', 'powershell', 'bash']) {
+    switchTo(shell);
+    const pending = startCopy(shell);
+    resolveWrite();
+    await pending;
+    inspect(shell, true);
+    previousTimer?.();
+    inspect(shell, true);
+    previousTimer = run.timers.shift();
+    assert.equal(typeof previousTimer, 'function');
+  }
+  previousTimer();
+  inspect('bash');
+  assert.deepEqual([[...run.local], [...run.session]], initialStorage);
+  assert.deepEqual(run.names(), initialNames);
+  assert.ok(!run.external.includes('first_reply_verified_click'));
+  assert.ok(!run.requests.some(({ body }) => body.name === 'first_run_verified'));
+  if (!denied) {
+    assert.equal(run.requests.filter(({ body }) => body.name === 'copy_install_command').length, writes.length);
+  }
+
+  switchTo('powershell');
+  run.mount();
+  assert.deepEqual(inspect('bash').checks.map(check => check['aria-pressed']), [true, true, true, false, false]);
+  run.fill();
+  switchTo('powershell');
+  assert.deepEqual(run.names(), denied ? [] : ['page_view', 'task_start']);
+  run.click(run.controls().confirm);
+  assert.deepEqual(run.names(), denied ? [] : standardNames);
+}
+
 for (const locale of ['en', 'zh']) {
+  await checkInstallSelector(locale, false);
+  await checkInstallSelector(locale, true);
   const variant = `locale:${locale}`;
   const first = browser(locale, { query: '?token=not-for-analytics&utm_source=guide&utm_content=not-a-placement' });
   first.view();
