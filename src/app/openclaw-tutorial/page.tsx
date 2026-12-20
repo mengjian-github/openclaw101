@@ -203,6 +203,36 @@ const leadProxyCards = [
   },
 ];
 
+const capabilityCards = [
+  {
+    id: 'self-hosted',
+    title: 'Self-hosted by default',
+    body: 'open claw ai runs on your own Windows machine or Ubuntu server, so your config and memory stay where you put them.',
+    source: 'OpenClaw installation guide',
+    href: 'https://docs.openclaw.ai/install',
+  },
+  {
+    id: 'chat-channels',
+    title: 'Connects to your chat apps',
+    body: 'OpenClaw attaches to Telegram first, plus other channels, so one assistant answers where you already talk.',
+    source: 'OpenClaw Telegram setup',
+    href: 'https://docs.openclaw.ai/channels/telegram',
+  },
+  {
+    id: 'skill-marketplace',
+    title: 'Skill marketplace',
+    body: 'Community skills extend OpenClaw with calendar, scraping, and automation recipes you can install and audit before use.',
+    source: 'OpenClaw skills documentation',
+    href: 'https://docs.openclaw.ai',
+  },
+];
+
+const capabilityChecks = [
+  'Self-hosted: the installer writes config to your own machine or server — verify with `openclaw --version` and your config path.',
+  'Chat apps: run `openclaw channels status --probe` and look for a running Telegram channel with a successful probe.',
+  'Skill marketplace: open a skill listing, read its source, then install only what you have reviewed.',
+];
+
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -281,6 +311,9 @@ export default function OpenClawTutorialPage() {
           <h1 className="mt-8 max-w-4xl text-4xl font-black tracking-tight sm:text-6xl">
             OpenClaw Tutorial: Install, Connect Telegram, Verify the First Assistant Reply
           </h1>
+          <p className="mt-4 max-w-3xl text-base leading-7 text-blue-100/80">
+            Short version: open claw ai is a self-hosted open-source assistant you install once, connect to your chat apps, and extend with skills — then verify one real reply.
+          </p>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-white/72 sm:text-xl">
             This OpenClaw tutorial is built for beginners who want the fastest reliable first run: install OpenClaw, choose a runtime, connect Telegram, and verify the first assistant reply before continuing into the 7-day course.
           </p>
@@ -291,6 +324,106 @@ export default function OpenClawTutorialPage() {
             <TutorialTrackedLink href="/#getting-started" source="hero_secondary" intent="seven_day_path" className="inline-flex items-center justify-center rounded-xl border border-white/15 px-6 py-4 font-bold text-white/80 transition hover:border-white/35 hover:text-white">
               Follow the 7-day path
             </TutorialTrackedLink>
+          </div>
+        </div>
+      </section>
+
+      <section id="answer-first" aria-labelledby="answer-first-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl space-y-12">
+          <div className="max-w-3xl">
+            <h2 id="answer-first-heading" className="text-3xl font-black">直答：OpenClaw 是什么、解决什么问题</h2>
+            <p className="mt-3 leading-7 text-white/70">
+              OpenClaw (also searched as open claw or open claw ai) is an open-source AI assistant framework that runs on hardware you control. It solves the problem of a chatbot that forgets context, lives only inside one vendor app, and cannot act: OpenClaw keeps memory on your machine, answers through your own chat channels, and executes real tasks with tools and skills. Verify it yourself: the official repository is{' '}
+              <a href="https://github.com/openclaw/openclaw" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">github.com/openclaw/openclaw</a>{' '}
+              and the docs live at{' '}
+              <a href="https://docs.openclaw.ai" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">docs.openclaw.ai</a>.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="text-3xl font-black">三个可核对的能力</h2>
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {capabilityCards.map((card) => (
+                <article key={card.id} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+                  <h3 className="text-lg font-black text-white">{card.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-white/62">{card.body}</p>
+                  <a href={card.href} className="mt-4 inline-flex text-sm font-bold text-blue-300 underline underline-offset-4 hover:text-blue-200">
+                    Check source: {card.source} →
+                  </a>
+                </article>
+              ))}
+            </div>
+            <ul className="mt-5 max-w-3xl space-y-2 text-sm leading-6 text-white/65">
+              {capabilityChecks.map((item) => (
+                <li key={item}>• {item.split('`').map((part, index) => index % 2 === 0 ? part : (
+                  <code key={index} className="text-emerald-200">{part}</code>
+                ))}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="max-w-3xl">
+            <h2 className="text-3xl font-black">与普通聊天机器人的区别</h2>
+            <div className="mt-4 overflow-hidden rounded-2xl border border-white/10">
+              <div className="grid gap-3 border-b border-white/10 p-4 md:grid-cols-[150px_1fr_1fr]">
+                <div className="text-sm font-black text-white">普通聊天机器人</div>
+                <div className="text-sm leading-6 text-white/62">Runs inside one vendor app; memory and data stay on their servers.</div>
+                <div className="text-sm leading-6 text-white/62">Cannot install audited skills or act on your own machine.</div>
+              </div>
+              <div className="grid gap-3 p-4 md:grid-cols-[150px_1fr_1fr]">
+                <div className="text-sm font-black text-emerald-200">OpenClaw / open claw ai</div>
+                <div className="text-sm leading-6 text-white/62">Self-hosted: config, memory, and logs stay on your Windows box or Ubuntu server.</div>
+                <div className="text-sm leading-6 text-white/62">Answers in your Telegram (and other channels), runs tools, and grows via the skill marketplace.</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-3xl">
+            <h2 className="text-3xl font-black">真实示例：第一条消息与回复对照</h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+                <div className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200/75">You send (Telegram DM)</div>
+                <p className="mt-3 leading-7 text-white/75">“List three OpenClaw skills I could install for my calendar and check tomorrow’s weather.”</p>
+              </div>
+              <div className="rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-6">
+                <div className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200/75">Your OpenClaw runtime replies</div>
+                <p className="mt-3 leading-7 text-emerald-50/80">“Here are three candidate skills with their sources, and tomorrow’s forecast for your city. Install any only after reading the skill source.”</p>
+              </div>
+            </div>
+            <p className="mt-4 leading-7 text-white/65">
+              The reply above is the verification target: it must come from the open claw runtime on your machine, not from a demo video. Reproduce it by following the checklist below.
+            </p>
+          </div>
+
+          <div className="max-w-3xl">
+            <h2 className="text-3xl font-black">10 分钟起步清单的核对步骤</h2>
+            <ol className="mt-4 space-y-3 leading-7 text-white/70">
+              <li>1. Choose your runtime — native Windows or a small Ubuntu server (<TutorialTrackedLink href="/start#runtime" source="six_sections" intent="open_checklist_section" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">/start#runtime</TutorialTrackedLink>).</li>
+              <li>2. Prepare model access and a private Telegram bot token (<TutorialTrackedLink href="/start#access" source="six_sections" intent="open_checklist_section" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">/start#access</TutorialTrackedLink>).</li>
+              <li>3. Run the install command and finish the QuickStart wizard (<TutorialTrackedLink href="/start#install" source="six_sections" intent="open_checklist_section" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">/start#install</TutorialTrackedLink>).</li>
+              <li>4. Send one message to your bot and confirm the reply comes from your runtime (<TutorialTrackedLink href="/start#first-message" source="six_sections" intent="first_reply_check" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">/start#first-message</TutorialTrackedLink>).</li>
+            </ol>
+            <TutorialTrackedLink href="/start" source="six_sections" intent="start_checklist" className="mt-5 inline-flex items-center justify-center rounded-xl bg-blue-600 px-6 py-4 font-bold text-white transition hover:bg-blue-500">
+              Open the 10-minute checklist →
+            </TutorialTrackedLink>
+          </div>
+
+          <div className="max-w-3xl">
+            <h2 className="text-3xl font-black">通往第 1 课与 7 天路径</h2>
+            <p className="mt-3 leading-7 text-white/70">
+              After the first reply works, start the course at 第 1 课, then continue through the 7-day path in order.
+            </p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <TutorialTrackedLink href="/day/1" source="six_sections" intent="day_1_guide" className="inline-flex items-center justify-center rounded-xl bg-emerald-500 px-6 py-4 font-bold text-gray-950 transition hover:bg-emerald-400">
+                第 1 课：Meet OpenClaw →
+              </TutorialTrackedLink>
+              <TutorialTrackedLink href="/#getting-started" source="six_sections" intent="seven_day_path" className="inline-flex items-center justify-center rounded-xl border border-white/15 px-6 py-4 font-bold text-white/80 transition hover:border-white/35 hover:text-white">
+                View the 7-day path →
+              </TutorialTrackedLink>
+              <TutorialTrackedLink href="/start" source="six_sections" intent="start_checklist" className="inline-flex items-center justify-center rounded-xl border border-white/15 px-6 py-4 font-bold text-white/80 transition hover:border-white/35 hover:text-white">
+                10-minute checklist →
+              </TutorialTrackedLink>
+            </div>
           </div>
         </div>
       </section>
