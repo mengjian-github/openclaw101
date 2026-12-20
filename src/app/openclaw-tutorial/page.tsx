@@ -650,6 +650,90 @@ export default function OpenClawTutorialPage() {
         </div>
       </section>
 
+      <section id="first-message-example" aria-labelledby="first-message-example-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 id="first-message-example-heading" className="text-3xl font-black">Send the first assistant message：完整前后对照</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-white/70">
+            This openclaw tutorial step is where install OpenClaw work pays off. Send one private DM to your bot and compare before and after.
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+              <div className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200/75">Before (you send, Telegram DM)</div>
+              <p className="mt-3 leading-7 text-white/75">“List three OpenClaw skills I could install for my calendar and check tomorrow’s weather.”</p>
+            </div>
+            <div className="rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-6">
+              <div className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200/75">After (your runtime replies)</div>
+              <p className="mt-3 leading-7 text-emerald-50/80">“Here are three candidate skills with their sources, and tomorrow’s forecast for your city. Install any only after reading the skill source.”</p>
+            </div>
+          </div>
+          <p className="mt-4 max-w-3xl leading-7 text-white/65">
+            That reply is your openclaw first reply success signal: it must come from the OpenClaw runtime you control, not a demo. Once it appears, your install OpenClaw work counts as verified.
+          </p>
+        </div>
+      </section>
+
+      <section id="installer-failure" aria-labelledby="installer-failure-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 id="installer-failure-heading" className="text-3xl font-black">Installer failed / command not found 的三种原因</h2>
+          <ol className="mt-4 max-w-3xl space-y-3 leading-7 text-white/70">
+            <li>1. The installer itself errored mid-run — read the installer output before retrying instead of rerunning blindly.</li>
+            <li>2. The CLI installed but your current shell cannot find it — open a new terminal and check PATH instructions for your platform.</li>
+            <li>3. The wizard never finished after the binary worked — complete the QuickStart onboarding steps instead of reinstalling.</li>
+          </ol>
+          <p className="mt-4 max-w-3xl leading-7 text-white/65">
+            Verify with <code className="text-emerald-200">openclaw --version</code>, then continue to the gateway checks below.
+          </p>
+        </div>
+      </section>
+
+      <section id="gateway-order" aria-labelledby="gateway-order-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 id="gateway-order-heading" className="text-3xl font-black">Gateway not responding 的排查顺序</h2>
+          <ol className="mt-4 max-w-3xl space-y-3 leading-7 text-white/70">
+            <li>1. Run <code className="text-emerald-200">openclaw gateway status</code> and confirm whether the service exists and is running.</li>
+            <li>2. If it is stopped, start it with <code className="text-emerald-200">openclaw gateway start</code>, then check status again.</li>
+            <li>3. If it runs but the RPC probe fails, inspect recent output with <code className="text-emerald-200">openclaw logs --follow</code> and address the reported error before testing Telegram.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="telegram-checklist" aria-labelledby="telegram-checklist-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 id="telegram-checklist-heading" className="text-3xl font-black">Telegram bot 不回复的核对清单</h2>
+          <ul className="mt-4 max-w-3xl space-y-3 leading-7 text-white/70">
+            <li>• Run <code className="text-emerald-200">openclaw channels status --probe</code> and confirm a running Telegram channel with a successful probe.</li>
+            <li>• Check locally that the configured token belongs to the intended bot and is not an authentication mismatch.</li>
+            <li>• Confirm outbound network access to Telegram from the gateway machine.</li>
+            <li>• If you use DM pairing or an allowlist, verify your numeric Telegram user ID is approved — see <code className="text-emerald-200">openclaw pairing list telegram</code>.</li>
+            <li>• Resend one DM while watching <code className="text-emerald-200">openclaw logs --follow</code> and fix the specific error the log reports.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="day-course-links" aria-labelledby="day-course-links-heading" className="scroll-mt-8 px-4 pb-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 id="day-course-links-heading" className="text-3xl font-black">Day1-Day5 英文课程的对应内链</h2>
+          <p className="mt-3 max-w-3xl leading-7 text-white/70">
+            After your openclaw first reply is verified, continue the English course in order — each day builds on the previous setup.
+          </p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {dayPathLinks.slice(0, 5).map((item) => (
+              <article key={item.day} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5">
+                <div className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-200/75">Day {item.day}</div>
+                <h3 className="mt-2 text-base font-black text-white">{item.title}</h3>
+                <TutorialTrackedLink href={`/day/${item.day}`} eventName="tutorial_step_click" source="day1_day5_links" intent={`day_${item.day}_guide`} className="mt-4 inline-flex text-sm font-bold text-blue-300 hover:text-blue-200">
+                  Open Day {item.day} →
+                </TutorialTrackedLink>
+              </article>
+            ))}
+          </div>
+          <p className="mt-6 max-w-3xl leading-7 text-white/65">
+            Need to restart or verify a step first? Go back to the site&apos;s tool:{' '}
+            <TutorialTrackedLink href="/" source="day1_day5_links" intent="home_tool" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">OpenClaw 101 home tool</TutorialTrackedLink>.
+          </p>
+        </div>
+      </section>
+
       <section className="px-4 pb-24">
         <div className="mx-auto max-w-5xl rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
           <h2 className="text-2xl font-black">OpenClaw tutorial FAQ</h2>
