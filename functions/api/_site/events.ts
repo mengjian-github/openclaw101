@@ -1,6 +1,7 @@
 // D1 contract from owner-accounts.md. This function never provisions storage or changes schema.
 // Kept ES5-safe (var, function expressions, loops, string concatenation): the Pages
-// build compiles with tsconfig target es5, which esbuild cannot downlevel const/let.
+// build compiles with tsconfig target es5, which esbuild cannot downlevel const/let
+// or async/await. Promise chains are used instead of async functions.
 interface EventDatabase {
   prepare(sql: string): {
     bind(...values: string[]): {
@@ -50,22 +51,33 @@ function hasBrowserEvent(name: string): boolean {
 }
 
 // Bound the actual stream as well as Content-Length (beacons may omit it).
-async function readBody(request: Request): Promise<unknown> {
+// ES5-safe promise chain; esbuild cannot downlevel async functions to es5.
+function readBody(request: Request): Promise<unknown> {
   var reader = request.body ? request.body.getReader() : null;
-  if (!reader) return null;
+  if (!reader) return Promise.resolve(null);
   var buffer = new Uint8Array(MAX_BYTES);
   var length = 0;
-  while (true) {
-    var chunk = await reader.read();
-    if (chunk.done) break;
-    if (length + chunk.value.byteLength > MAX_BYTES) {
-      await reader.cancel();
-      return undefined;
-    }
-    buffer.set(chunk.value, length);
-    length += chunk.value.byteLength;
-  }
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, length)));
+  var pump = function (): Promise<unknown> {
+    return reader.read().then(function (chunk: { done: boolean; value?: Uint8Array }): Promise<unknown> {
+      if (chunk.done) {
+        try {
+          return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, length)));
+        } catch (e) {
+          return Promise.reject(e);
+        }
+      }
+      var value = chunk.value || new Uint8Array(0);
+      if (length + value.byteLength > MAX_BYTES) {
+        return reader.cancel().then(function () {
+          return undefined;
+        });
+      }
+      buffer.set(value, length);
+      length += value.byteLength;
+      return pump();
+    });
+  };
+  return pump();
 }
 
 // Best-effort, isolate-local throttling only. Never write visitor keys to D1.
@@ -139,63 +151,66 @@ function eventProps(name: string, input: Record<string, unknown>, headers: Heade
   return props;
 }
 
-export async function onRequestPost(context: Context): Promise<Response> {
+// ES5-safe handler: promise chains instead of async/await so esbuild can
+// compile this Pages Function under tsconfig target es5.
+export function onRequestPost(context: Context): Promise<Response> {
   var request = context.request;
   var env = context.env;
   var origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return failure(403, 'invalid_origin');
+  if (origin && origin !== new URL(request.url).origin) return Promise.resolve(failure(403, 'invalid_origin'));
   var contentType = request.headers.get('content-type');
   var type = contentType ? contentType.split(';')[0].trim().toLowerCase() : '';
-  if (type && type !== 'application/json' && type !== 'text/plain') return failure(415, 'unsupported_media_type');
-  if (Number(request.headers.get('content-length')) > MAX_BYTES) return failure(413, 'body_too_large');
-  if (rateLimited(request.headers)) return failure(429, 'rate_limited');
+  if (type && type !== 'application/json' && type !== 'text/plain') return Promise.resolve(failure(415, 'unsupported_media_type'));
+  if (Number(request.headers.get('content-length')) > MAX_BYTES) return Promise.resolve(failure(413, 'body_too_large'));
+  if (rateLimited(request.headers)) return Promise.resolve(failure(429, 'rate_limited'));
 
-  var body: unknown;
-  try {
-    body = await readBody(request);
-  } catch (e) {
-    return failure(400, 'invalid_json');
-  }
-  if (body === undefined) return failure(413, 'body_too_large');
-  if (!isObject(body)) return failure(400, 'invalid_event');
-  var name = (body as Record<string, unknown>).name;
-  var path = (body as Record<string, unknown>).path;
-  var input = (body as Record<string, unknown>).props;
-  var sid = (body as Record<string, unknown>).sid;
-  if (input === undefined) input = {};
-  if (sid === undefined) sid = '';
-  if (typeof name !== 'string' || !hasBrowserEvent(name)) return failure(400, 'invalid_event_name');
-  if (typeof path !== 'string' || path.length > 200 || !/^\/ (?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(path)) {
-    return failure(400, 'invalid_path');
-  }
-  if (typeof sid !== 'string' || (sid !== '' && !/^[a-f0-9]{16}$/.test(sid))) return failure(400, 'invalid_sid');
-  if (!isObject(input) || Object.keys(input).length > 32) return failure(400, 'invalid_props');
-  var inputValues = Object.values(input);
-  for (var m = 0; m < inputValues.length; m++) {
-    var val = inputValues[m];
-    var ok = typeof val === 'boolean' || (typeof val === 'string' && val.length <= 256) ||
-      (typeof val === 'number' && Number.isFinite(val));
-    if (!ok) return failure(400, 'invalid_props');
-  }
+  return readBody(request).then(function (body: unknown): Response | Promise<Response> {
+    if (body === undefined) return failure(413, 'body_too_large');
+    if (!isObject(body)) return failure(400, 'invalid_event');
+    var record = body as Record<string, unknown>;
+    var name = record.name;
+    var path = record.path;
+    var input = record.props;
+    var sid = record.sid;
+    if (input === undefined) input = {};
+    if (sid === undefined) sid = '';
+    if (typeof name !== 'string' || !hasBrowserEvent(name)) return failure(400, 'invalid_event_name');
+    if (typeof path !== 'string' || path.length > 200 || !/^\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]*$/i.test(path)) {
+      return failure(400, 'invalid_path');
+    }
+    if (typeof sid !== 'string' || (sid !== '' && !/^[a-f0-9]{16}$/.test(sid))) return failure(400, 'invalid_sid');
+    if (!isObject(input) || Object.keys(input).length > 32) return failure(400, 'invalid_props');
+    var inputValues = Object.values(input);
+    for (var m = 0; m < inputValues.length; m++) {
+      var val = inputValues[m];
+      var ok = typeof val === 'boolean' || (typeof val === 'string' && val.length <= 256) ||
+        (typeof val === 'number' && Number.isFinite(val));
+      if (!ok) return failure(400, 'invalid_props');
+    }
 
-  var props = eventProps(name, input, request.headers);
-  if (name === 'task_error' && !props.reason) return failure(400, 'invalid_reason');
-  var db = env ? env.DB : undefined;
-  if (!db || typeof db.prepare !== 'function') return failure(503, 'event_backend_unavailable');
+    var props = eventProps(name, input as Record<string, unknown>, request.headers);
+    if (name === 'task_error' && !props.reason) return failure(400, 'invalid_reason');
+    var db = env ? env.DB : undefined;
+    if (!db || typeof db.prepare !== 'function') return failure(503, 'event_backend_unavailable');
 
-  try {
     var bytes = crypto.getRandomValues(new Uint8Array(8));
     var hex = '';
     for (var n = 0; n < bytes.length; n++) {
-      hex += bytes[n].toString(16).padStart(2, '0');
+      hex += ('0' + bytes[n].toString(16)).slice(-2);
     }
     var id = 'evt_' + hex;
-    var result = await db.prepare(
+    return db.prepare(
       'INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?)'
-    ).bind(id, name, path, JSON.stringify(props), new Date().toISOString(), '').run();
-    if (!result.success || (result.meta && result.meta.changes !== 1)) return failure(503, 'event_write_failed');
-    return Response.json({ ok: true }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
-  } catch (e) {
-    return failure(503, 'event_write_failed');
-  }
+    ).bind(id, name as string, path as string, JSON.stringify(props), new Date().toISOString(), '').run().then(
+      function (result: { success: boolean; meta?: { changes?: number } }): Response {
+        if (!result.success || (result.meta && result.meta.changes !== 1)) return failure(503, 'event_write_failed');
+        return Response.json({ ok: true }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+      },
+      function (): Response {
+        return failure(503, 'event_write_failed');
+      }
+    );
+  }).catch(function (): Response {
+    return failure(400, 'invalid_json');
+  });
 }
