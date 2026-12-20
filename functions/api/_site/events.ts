@@ -53,8 +53,10 @@ function hasBrowserEvent(name: string): boolean {
 // Bound the actual stream as well as Content-Length (beacons may omit it).
 // ES5-safe promise chain; esbuild cannot downlevel async functions to es5.
 function readBody(request: Request): Promise<unknown> {
-  var reader = request.body ? request.body.getReader() : null;
-  if (!reader) return Promise.resolve(null);
+  var body = request.body;
+  if (!body) return Promise.resolve(null);
+  // Narrowed to a concrete reader so the recursive pump below cannot see null.
+  var reader: ReadableStreamDefaultReader<Uint8Array> = body.getReader();
   var buffer = new Uint8Array(MAX_BYTES);
   var length = 0;
   var pump = function (): Promise<unknown> {
