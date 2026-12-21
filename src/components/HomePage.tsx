@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Locale, getDictionary } from '@/lib/i18n';
 import Navbar from './Navbar';
 import Hero from './Hero';
@@ -15,8 +16,16 @@ interface HomePageProps {
   locale: Locale;
 }
 
+/**
+ * The first render must produce exactly the same markup on the server and on the
+ * client. The locale is a prop fixed by the route entrypoint, so the dictionary
+ * is resolved from that prop alone — never from `navigator`, `window.location`
+ * or any clock — and memoized so a later re-render cannot swap the first-screen
+ * copy. No suppressHydrationWarning is used anywhere: the values are equal on
+ * both sides instead of being masked.
+ */
 export default function HomePage({ locale }: HomePageProps) {
-  const dict = getDictionary(locale);
+  const dict = useMemo(() => getDictionary(locale), [locale]);
 
   return (
     <main>
