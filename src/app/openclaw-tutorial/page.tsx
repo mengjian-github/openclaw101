@@ -331,7 +331,7 @@ export default function OpenClawTutorialPage() {
       <section id="answer-first" aria-labelledby="answer-first-heading" className="scroll-mt-8 px-4 pb-20">
         <div className="mx-auto max-w-5xl space-y-12">
           <div className="max-w-3xl">
-            <h2 id="answer-first-heading" className="text-3xl font-black">直答：OpenClaw 是什么、解决什么问题</h2>
+            <h2 id="answer-first-heading" className="text-3xl font-black">Straight answer: what OpenClaw is and what problem it solves</h2>
             <p className="mt-3 leading-7 text-white/70">
               OpenClaw (also searched as open claw or open claw ai) is an open-source AI assistant framework that runs on hardware you control. It solves the problem of a chatbot that forgets context, lives only inside one vendor app, and cannot act: OpenClaw keeps memory on your machine, answers through your own chat channels, and executes real tasks with tools and skills. Verify it yourself: the official repository is{' '}
               <a href="https://github.com/openclaw/openclaw" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">github.com/openclaw/openclaw</a>{' '}
@@ -341,7 +341,7 @@ export default function OpenClawTutorialPage() {
           </div>
 
           <div>
-            <h2 className="text-3xl font-black">三个可核对的能力</h2>
+            <h2 className="text-3xl font-black">Three verifiable capabilities</h2>
             <div className="mt-6 grid gap-4 md:grid-cols-3">
               {capabilityCards.map((card) => (
                 <article key={card.id} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
@@ -363,10 +363,10 @@ export default function OpenClawTutorialPage() {
           </div>
 
           <div className="max-w-3xl">
-            <h2 className="text-3xl font-black">与普通聊天机器人的区别</h2>
+            <h2 className="text-3xl font-black">How it differs from an ordinary chatbot</h2>
             <div className="mt-4 overflow-hidden rounded-2xl border border-white/10">
               <div className="grid gap-3 border-b border-white/10 p-4 md:grid-cols-[150px_1fr_1fr]">
-                <div className="text-sm font-black text-white">普通聊天机器人</div>
+                <div className="text-sm font-black text-white">Ordinary chatbot</div>
                 <div className="text-sm leading-6 text-white/62">Runs inside one vendor app; memory and data stay on their servers.</div>
                 <div className="text-sm leading-6 text-white/62">Cannot install audited skills or act on your own machine.</div>
               </div>
@@ -379,7 +379,7 @@ export default function OpenClawTutorialPage() {
           </div>
 
           <div className="max-w-3xl">
-            <h2 className="text-3xl font-black">真实示例：第一条消息与回复对照</h2>
+            <h2 className="text-3xl font-black">Real example: first message and reply side by side</h2>
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
                 <div className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200/75">You send (Telegram DM)</div>
@@ -396,7 +396,7 @@ export default function OpenClawTutorialPage() {
           </div>
 
           <div className="max-w-3xl">
-            <h2 className="text-3xl font-black">10 分钟起步清单的核对步骤</h2>
+            <h2 className="text-3xl font-black">Checklist steps from the 10-minute quickstart</h2>
             <ol className="mt-4 space-y-3 leading-7 text-white/70">
               <li>1. Choose your runtime — native Windows or a small Ubuntu server (<TutorialTrackedLink href="/start#runtime" source="six_sections" intent="open_checklist_section" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">/start#runtime</TutorialTrackedLink>).</li>
               <li>2. Prepare model access and a private Telegram bot token (<TutorialTrackedLink href="/start#access" source="six_sections" intent="open_checklist_section" className="text-blue-300 underline underline-offset-4 hover:text-blue-200">/start#access</TutorialTrackedLink>).</li>
@@ -409,13 +409,13 @@ export default function OpenClawTutorialPage() {
           </div>
 
           <div className="max-w-3xl">
-            <h2 className="text-3xl font-black">通往第 1 课与 7 天路径</h2>
+            <h2 className="text-3xl font-black">On to Lesson 1 and the 7-day path</h2>
             <p className="mt-3 leading-7 text-white/70">
-              After the first reply works, start the course at 第 1 课, then continue through the 7-day path in order.
+              After the first reply works, start the course at Lesson 1, then continue through the 7-day path in order.
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <TutorialTrackedLink href="/day/1" source="six_sections" intent="day_1_guide" className="inline-flex items-center justify-center rounded-xl bg-emerald-500 px-6 py-4 font-bold text-gray-950 transition hover:bg-emerald-400">
-                第 1 课：Meet OpenClaw →
+                Lesson 1: Meet OpenClaw →
               </TutorialTrackedLink>
               <TutorialTrackedLink href="/#getting-started" source="six_sections" intent="seven_day_path" className="inline-flex items-center justify-center rounded-xl border border-white/15 px-6 py-4 font-bold text-white/80 transition hover:border-white/35 hover:text-white">
                 View the 7-day path →
@@ -652,7 +652,7 @@ export default function OpenClawTutorialPage() {
 
       <section id="first-message-example" aria-labelledby="first-message-example-heading" className="scroll-mt-8 px-4 pb-20">
         <div className="mx-auto max-w-5xl">
-          <h2 id="first-message-example-heading" className="text-3xl font-black">Send the first assistant message：完整前后对照</h2>
+          <h2 id="first-message-example-heading" className="text-3xl font-black">Send the first assistant message: full before-and-after</h2>
           <p className="mt-3 max-w-3xl leading-7 text-white/70">
             This openclaw tutorial step is where install OpenClaw work pays off. Send one private DM to your bot and compare before and after.
           </p>
@@ -674,7 +674,7 @@ export default function OpenClawTutorialPage() {
 
       <section id="installer-failure" aria-labelledby="installer-failure-heading" className="scroll-mt-8 px-4 pb-20">
         <div className="mx-auto max-w-5xl">
-          <h2 id="installer-failure-heading" className="text-3xl font-black">Installer failed / command not found 的三种原因</h2>
+          <h2 id="installer-failure-heading" className="text-3xl font-black">Three reasons the installer fails or the command is not found</h2>
           <ol className="mt-4 max-w-3xl space-y-3 leading-7 text-white/70">
             <li>1. The installer itself errored mid-run — read the installer output before retrying instead of rerunning blindly.</li>
             <li>2. The CLI installed but your current shell cannot find it — open a new terminal and check PATH instructions for your platform.</li>
@@ -688,7 +688,7 @@ export default function OpenClawTutorialPage() {
 
       <section id="gateway-order" aria-labelledby="gateway-order-heading" className="scroll-mt-8 px-4 pb-20">
         <div className="mx-auto max-w-5xl">
-          <h2 id="gateway-order-heading" className="text-3xl font-black">Gateway not responding 的排查顺序</h2>
+          <h2 id="gateway-order-heading" className="text-3xl font-black">Order of checks when the gateway is not responding</h2>
           <ol className="mt-4 max-w-3xl space-y-3 leading-7 text-white/70">
             <li>1. Run <code className="text-emerald-200">openclaw gateway status</code> and confirm whether the service exists and is running.</li>
             <li>2. If it is stopped, start it with <code className="text-emerald-200">openclaw gateway start</code>, then check status again.</li>
@@ -699,7 +699,7 @@ export default function OpenClawTutorialPage() {
 
       <section id="telegram-checklist" aria-labelledby="telegram-checklist-heading" className="scroll-mt-8 px-4 pb-20">
         <div className="mx-auto max-w-5xl">
-          <h2 id="telegram-checklist-heading" className="text-3xl font-black">Telegram bot 不回复的核对清单</h2>
+          <h2 id="telegram-checklist-heading" className="text-3xl font-black">Checklist when your Telegram bot does not reply</h2>
           <ul className="mt-4 max-w-3xl space-y-3 leading-7 text-white/70">
             <li>• Run <code className="text-emerald-200">openclaw channels status --probe</code> and confirm a running Telegram channel with a successful probe.</li>
             <li>• Check locally that the configured token belongs to the intended bot and is not an authentication mismatch.</li>
@@ -712,7 +712,7 @@ export default function OpenClawTutorialPage() {
 
       <section id="day-course-links" aria-labelledby="day-course-links-heading" className="scroll-mt-8 px-4 pb-20">
         <div className="mx-auto max-w-5xl">
-          <h2 id="day-course-links-heading" className="text-3xl font-black">Day1-Day5 英文课程的对应内链</h2>
+          <h2 id="day-course-links-heading" className="text-3xl font-black">Internal links to the Day 1–Day 5 English course</h2>
           <p className="mt-3 max-w-3xl leading-7 text-white/70">
             After your openclaw first reply is verified, continue the English course in order — each day builds on the previous setup.
           </p>
