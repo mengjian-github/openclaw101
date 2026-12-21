@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import { Locale, getDictionary } from '@/lib/i18n';
 import Navbar from './Navbar';
 import Hero from './Hero';
@@ -15,8 +16,16 @@ interface HomePageProps {
   locale: Locale;
 }
 
+/**
+ * The first render must produce exactly the same markup on the server and on the
+ * client. The locale is a prop fixed by the route entrypoint, so the dictionary
+ * is resolved from that prop alone — never from `navigator`, `window.location`
+ * or any clock — and memoized so a later re-render cannot swap the first-screen
+ * copy. No suppressHydrationWarning is used anywhere: the values are equal on
+ * both sides instead of being masked.
+ */
 export default function HomePage({ locale }: HomePageProps) {
-  const dict = getDictionary(locale);
+  const dict = useMemo(() => getDictionary(locale), [locale]);
 
   return (
     <main>
@@ -24,7 +33,7 @@ export default function HomePage({ locale }: HomePageProps) {
       <Hero locale={locale} dict={dict} />
       <section className="px-4 pt-6 sm:pt-8">
         <p className="mx-auto max-w-4xl rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm font-semibold text-emerald-800">
-          直答先看：下面的三句话 + 官方仓库链接，10 分钟内就能核对完。
+          Quick answer first: the three sentences below plus the official repo links — verifiable in 10 minutes.
         </p>
       </section>
       <WhatIs locale={locale} dict={dict} />
@@ -100,60 +109,60 @@ export default function HomePage({ locale }: HomePageProps) {
       <section id="openclaw-answer-first" className="py-12 sm:py-20 bg-gray-50">
         <div className="max-w-4xl mx-auto px-4 space-y-10">
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Answer first：OpenClaw 是什么（三句话）</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Answer first: what is OpenClaw? (three sentences)</h2>
             <ol className="list-decimal pl-5 space-y-2 text-gray-700 leading-relaxed">
-              <li>OpenClaw 是一个开源的 AI 助理框架（openclaw 项目），你把它跑在自己的电脑或服务器上。</li>
-              <li>它能接入 Telegram、Discord、WhatsApp 等聊天工具，7×24 小时替你回复和执行任务。</li>
-              <li>想体验 openclaw ai，不需要写代码，跑一行安装命令、配好 Bot Token，发第一条消息就算成功。</li>
+              <li>OpenClaw is an open-source AI assistant framework (the openclaw project) that you run on your own computer or server.</li>
+              <li>It connects to Telegram, Discord, WhatsApp and other chat apps, replying and running tasks for you 24/7.</li>
+              <li>To try openclaw ai you do not need to write code: run one install command, configure your bot token, and sending your first message means success.</li>
             </ol>
           </div>
 
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">可核对来源：官方仓库与文档链接</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Verifiable sources: official repo and docs links</h2>
             <ul className="list-disc pl-5 space-y-2 text-gray-700">
-              <li>官方仓库：<a className="text-blue-600 underline" href="https://github.com/openclaw/openclaw" target="_blank" rel="noopener noreferrer">github.com/openclaw/openclaw</a></li>
-              <li>官方文档：<a className="text-blue-600 underline" href="https://docs.openclaw.ai" target="_blank" rel="noopener noreferrer">docs.openclaw.ai</a></li>
-              <li>技能市场：<a className="text-blue-600 underline" href="https://clawhub.com" target="_blank" rel="noopener noreferrer">clawhub.com</a></li>
+              <li>Official repository: <a className="text-blue-600 underline" href="https://github.com/openclaw/openclaw" target="_blank" rel="noopener noreferrer">github.com/openclaw/openclaw</a></li>
+              <li>Official documentation: <a className="text-blue-600 underline" href="https://docs.openclaw.ai" target="_blank" rel="noopener noreferrer">docs.openclaw.ai</a></li>
+              <li>Skills marketplace: <a className="text-blue-600 underline" href="https://clawhub.com" target="_blank" rel="noopener noreferrer">clawhub.com</a></li>
             </ul>
             <p className="mt-3 text-gray-700 leading-relaxed">
-              逐条打开核对即可：open claw 是否开源、支持哪些渠道、有哪些技能，都以仓库 README 和官方文档为准。
+              Open each link and check for yourself: whether open claw is open source, which channels it supports, and what skills exist — the repo README and official docs are the source of truth.
             </p>
           </div>
 
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">真实示例：第一条消息与回复对照</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Real example: first message and its reply</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="bg-white border border-gray-200 rounded-xl p-4">
-                <p className="text-xs font-semibold text-gray-500 mb-2">你发（第一条消息）</p>
+                <p className="text-xs font-semibold text-gray-500 mb-2">You send (first message)</p>
                 <p className="text-sm text-gray-800">Hi, what can you do for me today?</p>
               </div>
               <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-4">
-                <p className="text-xs font-semibold text-emerald-600 mb-2">OpenClaw 回复</p>
+                <p className="text-xs font-semibold text-emerald-600 mb-2">OpenClaw replies</p>
                 <p className="text-sm text-gray-800">Hey! I can answer questions, draft text, check the weather, run installed skills, and automate tasks on Telegram.</p>
               </div>
             </div>
             <p className="mt-3 text-gray-700 leading-relaxed">
-              核对标准：回复必须来自你自己机器上的 OpenClaw 运行时，而不是别人的演示截图。用首页上方的 10 分钟清单照做，发完第一条消息即可验证。
+              How to verify: the reply must come from the OpenClaw runtime on your own machine, not someone else&apos;s demo screenshot. Follow the 10-minute checklist at the top of this page; once your first message gets a reply, you are done.
             </p>
           </div>
 
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Windows 原生可跑，不必 WSL2</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Runs natively on Windows — no WSL2 required</h2>
             <p className="text-gray-700 leading-relaxed">
-              OpenClaw 可以直接在原生 Windows 上完成第一次安装和运行，WSL2 是可选项而不是必选项。想尽快跑起来，用当前这台电脑即可；只有需要 7×24 小时在线时，再考虑换一台小云服务器。
+              OpenClaw completes its first install and run directly on native Windows; WSL2 is optional, not required. For the fastest start, use the computer in front of you; only consider a small cloud server when you need 24/7 availability.
             </p>
           </div>
 
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">常见误写 openclow / opencalw 指向同一项目</h2>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Common misspellings like openclow / opencalw point to the same project</h2>
             <p className="text-gray-700 leading-relaxed">
-              无论搜 openclaw、open claw，还是误写成 openclow、opencalw，指的都是同一个开源项目（官方仓库 github.com/openclaw/openclaw）。认准本页给出的仓库与文档链接即可，不要从来源不明的站点下载。
+              Whether you search openclaw, open claw, or misspell it as openclow or opencalw, it all refers to the same open-source project (official repository github.com/openclaw/openclaw). Trust the repo and docs links given on this page, and never download from sources of unknown origin.
             </p>
           </div>
 
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">下一步</h2>
-            <p className="text-gray-700 mb-4">核对完上面的答案后，用站内工具照做：打开 OpenClaw tutorial，完成安装并发出第一条回复。</p>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">Next step</h2>
+            <p className="text-gray-700 mb-4">After verifying the answers above, follow along with the site&apos;s own tool: open the OpenClaw tutorial, finish the install, and send your first reply.</p>
             <a href="/openclaw-tutorial" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700">🚀 Open the OpenClaw tutorial</a>
           </div>
         </div>

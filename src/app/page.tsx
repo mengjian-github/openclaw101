@@ -7,13 +7,18 @@ import {
   getStructuredDataLanguage,
 } from '@/lib/seo';
 
+// Single source of truth for the English homepage. The server prerender, the
+// metadata, the JSON-LD and the client component all read this one constant, so
+// the first client render cannot disagree with the exported HTML.
+const HOMEPAGE_LOCALE = 'en' as const;
+
 const headline = 'Build Your First AI Assistant in 10 Minutes';
 const title = `${SITE_NAME}: ${headline}`;
 const baseMetadata = buildPageMetadata({
   title: headline,
   description:
     'Free beginner tutorial for the open-source OpenClaw project: Windows setup, Telegram integration and a 7-day learning path. Official repo: github.com/openclaw/openclaw',
-  locale: 'en',
+  locale: HOMEPAGE_LOCALE,
   enPath: '/',
   zhPath: '/zh',
 });
@@ -34,7 +39,7 @@ const jsonLd = {
       url: SITE_URL,
       name: SITE_NAME,
       description: 'Master your AI personal assistant in 7 days.',
-      inLanguage: getStructuredDataLanguage('en'),
+      inLanguage: getStructuredDataLanguage(HOMEPAGE_LOCALE),
     },
     {
       '@type': 'Course',
@@ -155,7 +160,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomePage locale="en" />
+      <HomePage locale={HOMEPAGE_LOCALE} />
     </>
   );
 }
