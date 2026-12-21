@@ -9,6 +9,10 @@ interface LanguageSwitcherProps {
 }
 
 export default function LanguageSwitcher({ className = '' }: LanguageSwitcherProps) {
+  // usePathname() is the same route on the server prerender and on the client
+  // hydration. The shared helpers canonicalize it (trailing slash, /index.html,
+  // percent-encoding) so the active locale and the link targets are identical
+  // on the first render on both sides.
   const pathname = usePathname();
   const currentLocale = getLocaleFromPath(pathname);
 
