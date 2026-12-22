@@ -11,6 +11,7 @@ import ResourcesSection from './ResourcesSection';
 import Community from './Community';
 import Footer from './Footer';
 import ConsultButton from './ConsultButton';
+import CopyCodeBlock from './CopyCodeBlock';
 
 interface HomePageProps {
   locale: Locale;
@@ -37,6 +38,24 @@ export default function HomePage({ locale }: HomePageProps) {
         </p>
       </section>
       <WhatIs locale={locale} dict={dict} />
+      {locale === 'en' ? (
+        <section id="what-is-openclaw-answer" className="py-12 sm:py-16 bg-white">
+          <div className="max-w-4xl mx-auto px-4">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4">What is OpenClaw?</h2>
+            <p className="text-gray-700 leading-relaxed mb-4">
+              OpenClaw is an open-source AI agent framework that you run on your own computer or server to power a personal assistant. It connects to chat apps like Telegram, Discord, and WhatsApp so your assistant can reply, run skills, and stay online 24/7. Because it is self-hosted, your data and tokens stay under your control. You can verify all of this in the official repository at <a className="text-blue-600 underline" href="https://github.com/openclaw/openclaw" target="_blank" rel="noopener noreferrer">github.com/openclaw/openclaw</a>.
+            </p>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Try it: install OpenClaw in three commands</h3>
+            <p className="text-gray-700 leading-relaxed mb-2">Follow along — this matches the getting-started guide:</p>
+            <CopyCodeBlock eventContext="home_what_is_openclaw">
+              <code className="text-emerald-300">{'git clone https://github.com/openclaw/openclaw.git\ncd openclaw\ncp .env.example .env  # then add your API key\ndocker-compose up -d'}</code>
+            </CopyCodeBlock>
+            <p className="text-gray-700 leading-relaxed">
+              Once the service is up, send your first message from your connected chat app — a reply means your install worked.
+            </p>
+          </div>
+        </section>
+      ) : null}
       <LearningPath locale={locale} dict={dict} />
       <Skills locale={locale} dict={dict} />
       <ResourcesSection locale={locale} dict={dict} />
