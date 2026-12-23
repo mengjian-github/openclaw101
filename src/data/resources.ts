@@ -306,7 +306,7 @@ export const resources: Resource[] = [
   },
   {
     title: 'MiniMax — Build AI Assistant on Telegram',
-    desc: 'Connect MiniMax M2.1 to Telegram via OpenClaw',
+    desc: 'MiniMax API setup for OpenClaw and Telegram',
     url: 'https://platform.minimax.io/docs/solutions/moltbot',
     source: 'MiniMax',
     lang: 'en',
