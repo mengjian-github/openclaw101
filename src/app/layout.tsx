@@ -107,7 +107,7 @@ export default function RootLayout({
   load('https://www.clarity.ms/tag/${analyticsTags.clarity}');
 
   if (process.env.NODE_ENV === 'production') {
-    var gtmId = ${JSON.stringify(analyticsTags.gtm || '')};
+    var gtmId = 'GTM-NRQCCGVH';
     if (gtmId) {
       w.dataLayer = w.dataLayer || [];
       w.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
