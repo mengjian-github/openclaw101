@@ -105,6 +105,27 @@ export default function RootLayout({
 
   w.clarity = w.clarity || function(){(w.clarity.q=w.clarity.q||[]).push(arguments);};
   load('https://www.clarity.ms/tag/${analyticsTags.clarity}');
+
+  if (process.env.NODE_ENV === 'production') {
+    var gtmId = ${JSON.stringify(analyticsTags.gtm || '')};
+    if (gtmId) {
+      w.dataLayer = w.dataLayer || [];
+      w.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+      var gtmScript = d.createElement('script');
+      gtmScript.async = true;
+      gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(gtmId);
+      d.head.appendChild(gtmScript);
+      var gtmNoscript = d.createElement('noscript');
+      var gtmIframe = d.createElement('iframe');
+      gtmIframe.src = 'https://www.googletagmanager.com/ns.html?id=' + encodeURIComponent(gtmId);
+      gtmIframe.height = '0';
+      gtmIframe.width = '0';
+      gtmIframe.style.display = 'none';
+      gtmIframe.style.visibility = 'hidden';
+      gtmNoscript.appendChild(gtmIframe);
+      d.body.insertBefore(gtmNoscript, d.body.firstChild);
+    }
+  }
 })(window, document);`}
         </Script>
       </head>
