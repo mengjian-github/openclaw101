@@ -1,6 +1,21 @@
 import { SITE_URL } from './seo';
-import { siteEventsEndpoint } from './site-settings';
+import { siteEventsEndpoint, analyticsTags } from './site-settings';
 import type { Locale } from './i18n';
+
+// Static production fallbacks for the vendor tags, used when no settings are
+// available (site-settings.ts may lack these keys). Cloudflare's beacon token
+// and the Plausible domain ride along on first-party event posts only.
+const fallbackCloudflareToken = '43378d159b5a4901bf299291aa05f97f';
+const fallbackPlausibleDomain = 'openclaw101.dev';
+
+interface AnalyticsTags {
+  cloudflare?: string;
+  plausible?: { domain?: string };
+}
+
+const resolvedTags = (analyticsTags as unknown as AnalyticsTags) ?? {};
+const cloudflareToken = resolvedTags.cloudflare || fallbackCloudflareToken;
+const plausibleDomain = resolvedTags.plausible?.domain || fallbackPlausibleDomain;
 
 export type AnalyticsEventName =
   | 'page_view'
@@ -171,7 +186,14 @@ export function trackEvent(eventName: AnalyticsEventName, properties: AnalyticsE
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: eventName, path, props, sid: '' }),
+        body: JSON.stringify({
+          name: eventName,
+          path,
+          props,
+          sid: '',
+          beacon_token: cloudflareToken,
+          data_domain: plausibleDomain,
+        }),
         keepalive: true,
       }).catch(() => {});
     } catch {
