@@ -102,6 +102,7 @@ export default function HomePage({ locale }: HomePageProps) {
             <div className="flex flex-wrap gap-3">
               <a href="/start" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700">⚡ 10-minute install checklist</a>
               <a href="/day/1" className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50">📖 Lesson 1: Meet OpenClaw</a>
+              <a href="/openclaw-tutorial" className="inline-flex items-center gap-2 rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-800 transition-colors hover:bg-gray-50">openclaw tutorial</a>
             </div>
           </div>
         </div>
