@@ -199,6 +199,9 @@ export default function ResourcesPage({ locale }: ResourcesPageProps) {
               ? '提示：先按下面的顺序核对来源，再用 10 分钟清单完成第一次对话。'
               : 'Hint: verify the sources below in order, then finish your first conversation with the 10-minute checklist.'}
           </p>
+          <p className="mt-3 text-sm">
+            <a href="/openclaw-tutorial" className="inline-flex items-center rounded text-blue-600 underline py-1 hover:text-blue-700">openclaw tutorial</a>
+          </p>
           <div className="mt-6">
             <label htmlFor="resource-search" className="sr-only">
               {isZh ? '搜索资源' : 'Search resources'}
