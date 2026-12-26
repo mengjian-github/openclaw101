@@ -545,6 +545,9 @@ export default function StartSetupPage({ locale }: StartSetupPageProps) {
                     : 'Check all 5 items first, then mark the first reply as verified so incomplete installs are not counted as completed.'}
                 </p>
               ) : null}
+              <a href="/openclaw-tutorial" className="mt-3 inline-flex max-w-full py-2 text-sm font-semibold text-blue-200 underline decoration-blue-300/40 underline-offset-4 hover:text-blue-100">
+                openclaw tutorial
+              </a>
             </div>
             <div className="rounded-3xl border border-blue-300/20 bg-blue-300/10 p-6">
               <h2 className="text-lg font-black text-blue-100">{t.proofTitle}</h2>
