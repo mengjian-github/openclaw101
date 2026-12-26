@@ -93,6 +93,11 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
       
       {/* Content */}
       <article className="max-w-4xl mx-auto px-4 py-12">
+        {day === 1 && locale === 'en' ? (
+          <p className="text-gray-300 mb-6">
+            <Link href="/openclaw-tutorial" className="text-blue-400 hover:text-blue-300 underline">openclaw tutorial</Link>
+          </p>
+        ) : null}
         <div className="markdown-body">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
