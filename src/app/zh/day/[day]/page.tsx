@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import DayContent from '@/components/DayContent';
 import { getDayContent, getDayStaticParams } from '@/lib/days';
@@ -85,6 +86,17 @@ export default function DayPage({ params }: Props) {
         nextDay={nextDay}
         locale="zh"
       />
+      {dayNumber === 1 ? (
+        <div className="bg-gray-950 px-4 pb-12 text-center">
+          <p className="text-gray-300">
+            想继续查找更多学习资料，可以前往{' '}
+            <Link href="/zh/resources" className="text-blue-400 underline hover:text-blue-300">
+              openclaw 中文资源
+            </Link>
+            。
+          </p>
+        </div>
+      ) : null}
     </main>
   );
 }
