@@ -48,6 +48,11 @@ export default function ZhStartPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <StartSetupPage locale="zh" />
+      <div className="bg-gray-950 px-4 pb-12 text-center text-white">
+        <a href="/zh/resources" className="text-sm text-blue-200 underline underline-offset-4 hover:text-white">
+          openclaw 中文资源
+        </a>
+      </div>
     </>
   );
 }
