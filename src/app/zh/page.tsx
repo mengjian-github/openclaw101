@@ -155,6 +155,11 @@ export default function ZhHome() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <HomePage locale="zh" />
+      <section className="px-4 py-6 bg-white">
+        <p className="mx-auto max-w-4xl text-sm text-gray-700">
+          需要更多安装、接入与使用教程？欢迎浏览<a className="ml-1 text-blue-600 underline" href="/zh/resources">openclaw 中文资源</a>。
+        </p>
+      </section>
     </>
   );
 }
