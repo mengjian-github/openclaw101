@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import HomePage from '@/components/HomePage';
 import {
   SITE_NAME,
@@ -155,6 +156,14 @@ export default function ZhHome() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <HomePage locale="zh" />
+      <div className="bg-white px-4 py-6 text-center">
+        <Link
+          href="/zh/start"
+          className="inline-flex min-h-11 max-w-full items-center justify-center rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-blue-700 sm:text-base"
+        >
+          10 分钟搭建第一个 openclaw 助手
+        </Link>
+      </div>
     </>
   );
 }
