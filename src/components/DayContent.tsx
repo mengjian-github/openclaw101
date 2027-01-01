@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -20,12 +19,6 @@ interface DayContentProps {
 }
 
 export default function DayContent({ day, content, frontmatter, prevDay, nextDay, locale }: DayContentProps) {
-  const [mounted, setMounted] = useState(false);
-  
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  
   const t = locale === 'zh' ? {
     day: '第',
     dayUnit: '天',
@@ -46,10 +39,12 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
   
   // Estimate reading time (Chinese: ~400 chars/min, English: ~200 words/min)
   const charCount = content.length;
-  const readingTime = Math.max(1, Math.ceil(charCount / 400));
+  const readingTime = Math.max(1, Math.ceil(
+    locale === 'zh' ? charCount / 400 : content.trim().split(/\s+/).length / 200
+  ));
   
   return (
-    <div className={`transition-opacity duration-500 ${mounted ? 'opacity-100' : 'opacity-0'}`}>
+    <div className="min-w-0">
       {/* Header */}
       <header className="border-b border-gray-800 bg-gray-900/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -63,7 +58,7 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
                 OpenClaw tutorial
               </Link>
             ) : null}
-            <span className="text-sm text-gray-500">{t.readingTime} {readingTime} {t.minutes}</span>
+            <span className="text-sm text-gray-400">{t.readingTime} {readingTime} {t.minutes}</span>
           </div>
         </div>
       </header>
@@ -162,7 +157,7 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
                   </code>
                 );
               },
-              pre: ({ children }) => <CopyCodeBlock eventContext={`day_${day}`}>{children}</CopyCodeBlock>,
+              pre: ({ children }) => <CopyCodeBlock locale={locale} eventContext={`day_${day}`}>{children}</CopyCodeBlock>,
               
               // Blockquotes (callouts)
               blockquote: ({ children }) => (
@@ -230,7 +225,7 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
             {prevDay ? (
               <Link 
                 href={`${locale === 'zh' ? '/zh' : ''}/day/${prevDay}`}
-                className="flex items-center justify-center gap-2 px-5 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors text-sm sm:text-base"
+                className="flex items-center justify-center gap-2 px-5 py-3 bg-gray-800 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm sm:text-base"
               >
                 <span>←</span>
                 <span className="whitespace-nowrap">{t.prev}</span>
@@ -242,7 +237,7 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
             {nextDay ? (
               <Link 
                 href={`${locale === 'zh' ? '/zh' : ''}/day/${nextDay}`}
-                className="flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors text-sm sm:text-base font-medium"
+                className="flex items-center justify-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors text-sm sm:text-base font-medium"
               >
                 <span className="whitespace-nowrap">{t.next}</span>
                 <span>→</span>
@@ -250,7 +245,7 @@ export default function DayContent({ day, content, frontmatter, prevDay, nextDay
             ) : (
               <Link 
                 href={locale === 'zh' ? '/zh' : '/'}
-                className="flex items-center justify-center gap-2 px-5 py-3 bg-green-600 hover:bg-green-500 rounded-lg transition-colors text-sm sm:text-base font-medium"
+                className="flex items-center justify-center gap-2 px-5 py-3 bg-green-700 hover:bg-green-800 text-white rounded-lg transition-colors text-sm sm:text-base font-medium"
               >
                 <span>🎉 {locale === 'zh' ? '完成！返回首页' : 'Done! Back Home'}</span>
               </Link>
