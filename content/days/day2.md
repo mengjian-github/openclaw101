@@ -297,6 +297,8 @@ openclaw configure
 
 > 三个文件，让你的助手从「通用 AI」变成「你的 AI」。SOUL.md 定义性格，USER.md 描述你是谁，IDENTITY.md 设定它的身份。这是整个 7 天里最有趣的一天——你将亲手创造一个独一无二的 AI 角色。
 
+想再走一遍完整流程？[10 分钟搭建 openclaw 助手](/zh/start)
+
 下一章 👉 [Day 3: 给助手一个灵魂](/zh/day/3)
 
 ---
