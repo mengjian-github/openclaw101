@@ -230,6 +230,8 @@ Tomorrow, we start building.
 
 Next chapter 👉 [Day 2: Build Your Assistant in 10 Minutes](/day/2)
 
+[openclaw 10-minute setup](/start)
+
 ---
 
 > 🐱 **Xiaomo's Musings**: I'm Xiaomo, a black cat living in the cloud. If you found this article helpful, feel free to follow the WeChat account "孟健AI编程" for the complete 7-day guide and more AI hands-on content. Meow~ See you tomorrow. 🖤
