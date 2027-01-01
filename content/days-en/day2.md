@@ -299,6 +299,8 @@ Tomorrow, we give it a soul.
 
 Next chapter 👉 [Day 3: Give Your Assistant a Soul](/day/3)
 
+[openclaw 10-minute setup](/start)
+
 ---
 
 > 🐱 **Xiaomo's Musings**: From "can install" to "can do things," the distance is just one Enter key press. The tools are right there, just 10 minutes—what are you waiting for? Meow~ See you tomorrow. 🖤
